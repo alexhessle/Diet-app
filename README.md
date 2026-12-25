@@ -1,0 +1,49 @@
+# Tallrik
+
+A food and training tracker that shows its working. You enter your body, your everyday activity and how you train, and
+Tallrik works out calories and macros from published formulas. Each number links to the study or guideline behind it.
+
+![Four screens from Tallrik: today's meals and macros, daily targets, weight trend and training progression](docs/screens.png)
+
+*Screens show made-up sample data. The app is in Swedish.*
+
+## What it does
+
+- **Daily targets.** Resting energy by Mifflin–St Jeor, plus activity and training by MET values, adjusted for cutting,
+  maintaining or building. Optional calorie cycling between training days and rest days.
+- **Meals.** Search built-in standard foods, your own foods, recipes and earlier meals. The app shows what is left today
+  and suggests foods that fill the gap.
+- **Weight.** A seven-day trend instead of the daily noise, and a weekly check-in that compares your real pace with the
+  target and suggests a change.
+- **Measured expenditure.** After two weeks of weigh-ins and at least ten logged days, it works out what you actually
+  burn from intake and weight change.
+- **Training.** Programs, sets and reps, and progression per exercise.
+- **Sources.** 53 numbered references, listed in the app.
+
+## Try it
+
+There is nothing to install or build. Serve the folder and open it in a browser:
+
+```bash
+git clone https://github.com/alexhessle/Diet-app.git
+cd Diet-app
+python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+On a phone it can be added to the home screen, and it keeps working offline after the first visit.
+
+## How it is built
+
+- One HTML file with plain JavaScript and CSS. No framework, no dependencies, no build step.
+- A service worker (`sw.js`) and a web manifest make it installable and usable offline.
+- Data stays in the browser's local storage, with export and import for backup. There is no account and no server.
+- The code also has a photo-based meal analysis, which only works when the app runs inside Claude. It is switched off in
+  this version.
+
+## Good to know
+
+- Built by Alex Hessle with AI coding tools.
+- There are no automated tests yet.
+- Tallrik does not replace a dietitian or a doctor.
+
+No license is granted for reuse at the moment.
