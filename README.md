@@ -1,7 +1,7 @@
 # Tallrik
 
 A food and training tracker that shows its working. You enter your body, your everyday activity and how you train, and
-Tallrik works out calories and macros from published formulas. Each number links to the study or guideline behind it.
+Tallrik works out calories and macros from published formulas. The targets and advice link to the studies and guidelines behind them.
 
 ![Four screens from Tallrik: today's meals and macros, daily targets, weight trend and training progression](docs/screens.png)
 
