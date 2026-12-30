@@ -1,6 +1,6 @@
 {
-  "name": "Tallrik",
-  "short_name": "Tallrik",
+  "name": "Sourceplate",
+  "short_name": "Sourceplate",
   "description": "Personlig kost- och traningsapp",
   "start_url": "./index.html",
   "scope": "./",

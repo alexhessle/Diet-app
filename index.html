@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tallrik">
+<meta name="apple-mobile-web-app-title" content="Sourceplate">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -20,7 +20,7 @@ img{max-width:100%}
 <script>window.TALLRIK_STANDALONE=true;</script>
 </head>
 <body>
-<title>Tallrik</title>
+<title>Sourceplate</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
@@ -260,7 +260,7 @@ ol.refs .use{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 
 <div class="wrap" id="app">
   <header class="top">
-    <div class="brand"><i></i>Tallrik</div>
+    <div class="brand"><i></i>Sourceplate</div>
     <div class="sync" id="sync"><b></b><span>Lokalt</span></div>
   </header>
   <main id="view"></main>
@@ -562,6 +562,7 @@ const e1rm = (kg,reps) => (+kg>0 && +reps>0) ? (+reps===1? +kg : +kg*(1+ +reps/3
 /* ================= State & storage ================= */
 const COLS = ["workouts","templates","recipes","foods"];
 const state = {profile:null, days:{}, workouts:{}, templates:{}, recipes:{}, foods:{}, date:todayKey(), tab:"today", sub:null, online:false, progEx:null, goalDraft:null, recipeQ:""};
+/* The app was called Tallrik before. The storage key and the "app" tag in backups keep the old name so existing data still loads. */
 const LS="tallrik.v2";
 let db=null, S=null;
 try{
@@ -1042,7 +1043,7 @@ function viewToday(){
   let h=`<div class="datenav"><button class="iconbtn" data-act="prevDay" aria-label="Föregående dag">${IC.back}</button>
     <div class="d"><h1>${dayLabel(k)}</h1><small class="num">${k}${T?` · ${esc(T.note)}`:""}</small></div>
     <button class="iconbtn" data-act="nextDay" aria-label="Nästa dag" ${k>=todayKey()?"disabled style='opacity:.3'":""}>${IC.fwd}</button></div>`;
-  if(state.ai==="off" && !STANDALONE) h+=`<div class="warnbox" style="margin-top:14px"><b>AI-analysen är av i den här vyn.</b> Öppna claude.ai och starta Tallrik därifrån (menyn → Artifacts) så fungerar foto och analys. Du kan logga ändå: sök bland standardvärden, recept och tidigare mat.</div>`;
+  if(state.ai==="off" && !STANDALONE) h+=`<div class="warnbox" style="margin-top:14px"><b>AI-analysen är av i den här vyn.</b> Öppna claude.ai och starta Sourceplate därifrån (menyn → Artifacts) så fungerar foto och analys. Du kan logga ändå: sök bland standardvärden, recept och tidigare mat.</div>`;
   if(!T) h+=`<div class="card stack" style="margin-top:16px"><p><b>Ställ in dina mål först.</b></p><p class="muted small">Ange kropp, vardag och hur du tränar så räknar appen ut kalorier och makros utifrån forskningen.</p><button class="btn pri" data-go="more:goals">Ställ in mål</button></div>`;
   h+=`<div class="card" style="margin-top:16px"><div class="sum">
     <div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" stroke="var(--s3)" stroke-width="9" fill="none"/>
@@ -1422,7 +1423,7 @@ function renderSheet(){
 }
 const thinking = t => `<div class="thinking"><div class="spin"></div><div><b>${t}</b><p class="small muted">Tar oftast 10–60 sekunder.</p></div><button class="btn sm" data-act="stopAI" style="margin-left:auto">Avbryt</button></div>`;
 const pickPair = (id1,l1,id2,l2,sub) => `<div class="pick"><label><input type="file" accept="image/*" capture="environment" id="${id1}">${IC.cam}${l1}${sub?`<small>${sub}</small>`:""}</label><label><input type="file" accept="image/*" id="${id2}">${IC.img}${l2}</label></div>
-<p class="small dim">Händer inget när du trycker? Vissa appvyer blockerar kameran. Kopiera bilden i telefonens bildgalleri och klistra in den här, eller öppna Tallrik i Safari/Chrome.</p>`;
+<p class="small dim">Händer inget när du trycker? Vissa appvyer blockerar kameran. Kopiera bilden i telefonens bildgalleri och klistra in den här, eller öppna Sourceplate i Safari/Chrome.</p>`;
 const srcTag = s => ({ai:"AI",recipe:"Recept",food:"Mina",manual:"Manuell",hist:"Tidigare",label:"Etikett",std:"Standard"}[s]||"");
 
 /* ---- meal builder ---- */
@@ -1644,9 +1645,9 @@ function sheetFood(){
 function aiBanner(){
   if(STANDALONE) return `<div class="warnbox"><b>Fristående version – ingen AI.</b>
    <p style="margin-top:6px">Den här appen körs helt i telefonen och använder inget konto och ingen AI. Logga maten med sökningen (standardvärden, dina recept, Mina livsmedel och tidigare måltider) eller skriv in värden själv. Måttguiden hjälper dig gissa gram.</p>
-   <p style="margin-top:6px">Vill du ha fotoanalysen: öppna Tallrik via claude.ai i stället.</p></div>`;
+   <p style="margin-top:6px">Vill du ha fotoanalysen: öppna Sourceplate via claude.ai i stället.</p></div>`;
   return `<div class="warnbox"><b>AI-analysen är avstängd i den här vyn.</b>
-   <p style="margin-top:6px">Bildanalysen kräver att sidan körs inne i Claude. Öppna <b>claude.ai</b> i webbläsaren, logga in och öppna Tallrik därifrån (menyn → Artifacts), så fungerar kameran och analysen igen.</p>
+   <p style="margin-top:6px">Bildanalysen kräver att sidan körs inne i Claude. Öppna <b>claude.ai</b> i webbläsaren, logga in och öppna Sourceplate därifrån (menyn → Artifacts), så fungerar kameran och analysen igen.</p>
    <p style="margin-top:6px">Under tiden kan du logga precis som vanligt: sök i <b>Standardvärden</b>, dina recept, Mina livsmedel och tidigare måltider, eller skriv in värden själv. Måttguiden längre ner hjälper dig gissa gram.</p></div>`;
 }
 function mealGoalHTML(){
@@ -1840,15 +1841,15 @@ Svara med ENDAST JSON: {"ideas":["200 g kvarg med 100 g blåbär och 30 g mandla
     case "newProgram": newProgram(); break;
     case "doExport": { const data=exportData();
       if(!STANDALONE && window.claude?.use){ const dl=await window.claude.use("downloads").catch(()=>null);
-        if(dl){ try{ await dl.save({filename:`tallrik-${todayKey()}.json`, data}); toast("Säkerhetskopian är sparad."); break; }catch(e){} } }
+        if(dl){ try{ await dl.save({filename:`sourceplate-${todayKey()}.json`, data}); toast("Säkerhetskopian är sparad."); break; }catch(e){} } }
       if(STANDALONE){ const url=URL.createObjectURL(new Blob([data],{type:"application/json"}));
-        const a2=document.createElement("a"); a2.href=url; a2.download=`tallrik-${todayKey()}.json`; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); toast("Säkerhetskopian är nedladdad."); }
+        const a2=document.createElement("a"); a2.href=url; a2.download=`sourceplate-${todayKey()}.json`; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); toast("Säkerhetskopian är nedladdad."); }
       else { try{ await navigator.clipboard.writeText(data); toast("Kopierad till urklipp."); }catch(e){ toast("Markera texten och kopiera."); }
         $("#expBox").innerHTML=`<textarea class="in" style="min-height:120px;margin-top:10px" readonly>${esc(data)}</textarea>`; }
       break; }
     case "doImport": { const raw=$("#impData").value.trim(); if(!raw){ toast("Klistra in kopian först."); return; }
       let d; try{ d=JSON.parse(raw); }catch(e){ toast("Det där var ingen giltig säkerhetskopia."); return; }
-      if(d.app!=="tallrik"){ toast("Filen kommer inte från Tallrik."); return; }
+      if(d.app!=="tallrik"){ toast("Filen kommer inte från Sourceplate."); return; }
       if(!confirm("Ersätt all data i appen med säkerhetskopian?")) return;
       state.profile=d.profile||null; state.days=d.days||{}; COLS.forEach(c=>state[c]=d[c]||{});
       lsSave();

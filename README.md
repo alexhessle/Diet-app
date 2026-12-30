@@ -1,9 +1,9 @@
-# Tallrik
+# Sourceplate
 
 A food and training tracker that shows its working. You enter your body, your everyday activity and how you train, and
-Tallrik works out calories and macros from published formulas. The targets and advice link to the studies and guidelines behind them.
+Sourceplate works out calories and macros from published formulas. The targets and advice link to the studies and guidelines behind them.
 
-![Four screens from Tallrik: today's meals and macros, daily targets, weight trend and training progression](docs/screens.png)
+![Four screens from Sourceplate: today's meals and macros, daily targets, weight trend and training progression](docs/screens.png)
 
 *Screens show made-up sample data. The app is in Swedish.*
 
@@ -44,6 +44,6 @@ On a phone it can be added to the home screen, and it keeps working offline afte
 
 - Built by Alex Hessle with AI coding tools.
 - There are no automated tests yet.
-- Tallrik does not replace a dietitian or a doctor.
+- Sourceplate does not replace a dietitian or a doctor.
 
 No license is granted for reuse at the moment.
