@@ -36,6 +36,9 @@ On a phone it can be added to the home screen, and it keeps working offline afte
 
 - One HTML file with plain JavaScript and CSS. No framework, no dependencies, no build step.
 - A service worker (`sw.js`) and a web manifest make it installable and usable offline.
+- Small animations show what changed: a saved meal shrinks into its row or into the day's ring, the numbers roll to their new
+  value, and the ring draws a tick when the day's target is met. They use CSS and the Web Animations API, and are off when
+  the device asks for reduced motion.
 - Data stays in the browser's local storage, with export and import for backup. There is no account and no server.
 - The code also has a photo-based meal analysis, which only works when the app runs inside Claude. It is switched off in
   this version.

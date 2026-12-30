@@ -83,6 +83,7 @@ svg.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;str
 .ring svg{width:132px;height:132px;transform:rotate(-90deg)}
 .ring .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring .in .big{font-size:26px;font-weight:500}
+.ring .tick{position:absolute;top:19px;left:50%;margin-left:-9px;width:18px;height:18px;transform:none;color:var(--ok);stroke-width:2.4}
 .ring .in small{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
 .macros{display:flex;flex-direction:column;gap:11px;min-width:0}
 .mac .lab{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font-size:13px;margin-bottom:5px}
@@ -254,6 +255,16 @@ ol.refs .use{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 .prose b{color:var(--tx);font-weight:500}
 .hl{animation:hl 2s ease-out}
 @keyframes hl{from{background:rgba(228,222,210,.14)}to{background:transparent}}
+
+/* Motion: a rolled digit is a one-line window over a strip of digits */
+.sheet[inert]{outline:2px solid var(--line);overflow:hidden}
+.dg{display:inline-block;height:1.45em;overflow:hidden;vertical-align:bottom}
+.dg>span{display:block}
+.dg i{display:block;font-style:normal}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.iconbtn,.chip,.prog,.gr button,.seg button,nav.tabs .cam{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+  .btn:active:not(:disabled),.iconbtn:active:not(:disabled),.chip:active,.prog:active,.gr button:active,.seg button:active,nav.tabs .cam:active{transform:scale(.98,.93);transition-duration:.06s}
+}
 
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--s3);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;z-index:40;max-width:calc(100% - 32px)}
 </style>
@@ -1024,7 +1035,55 @@ function render(){
   const v=$("#view");
   const views={today:viewToday, train:viewTrain, recipes:viewRecipes, more:viewMore};
   v.innerHTML=(views[state.tab]||viewToday)();
+  if(v.querySelector(".ring") && !S) animateToday();
 }
+
+/* ================= Motion ================= */
+/* Every animation shows where something went or what changed. All are skipped when the user prefers reduced motion. */
+const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const EASE="cubic-bezier(.2,.8,.2,1)";
+let shown=null, landing=0; /* what the Today view last showed; how long the numbers wait for a closing sheet */
+function animateToday(){
+  const nums=$$("[data-roll]"), bars=$$("#view .sum .bar i"), arc=$(".ring [data-arc]"), tick=$(".ring .tick path");
+  const now={date:state.date, nums:nums.map(n=>n.textContent), kcal:nums.map(n=>+n.dataset.roll), bars:bars.map(b=>b.style.width), arc:arc.getAttribute("stroke-dashoffset"), tick:!!tick};
+  const was=shown, delay=landing; shown=now; landing=0;
+  if(!was || was.date!==now.date || calm()) return;
+  const opt={duration:650, delay, easing:EASE, fill:"backwards"};
+  nums.forEach((n,i)=>{ if(was.nums[i]!==undefined && was.nums[i]!==now.nums[i]) rollNumber(n, was.nums[i], now.nums[i], now.kcal[i]>was.kcal[i], opt); });
+  bars.forEach((b,i)=>{ if(was.bars[i]!==now.bars[i]) b.animate([{width:was.bars[i]},{width:now.bars[i]}], opt); });
+  if(was.arc!==now.arc) arc.animate([{strokeDashoffset:was.arc},{strokeDashoffset:now.arc}], opt);
+  if(tick && !was.tick) tick.animate([{strokeDashoffset:1},{strokeDashoffset:0}], {duration:320, delay:delay+520, easing:"ease-out", fill:"backwards"});
+}
+/* Odometer: only digits that change roll, and they roll in the direction the value moved. */
+function rollNumber(el, from, to, up, opt){
+  const old=from.padStart(to.length).slice(-to.length); let last=null;
+  el.innerHTML=[...to].map((ch,i)=>{
+    if(ch===old[i] || !/\d/.test(ch)) return esc(ch);
+    const strip=[/\d/.test(old[i])?+old[i]:up?0:9];
+    while(strip[strip.length-1]!==+ch) strip.push((strip[strip.length-1]+(up?1:9))%10);
+    return `<span class="dg"><span data-n="${strip.length}">${strip.map(d=>`<i>${d}</i>`).join("")}</span></span>`; }).join("");
+  $$("[data-n]",el).forEach(c=>{ const n=+c.dataset.n; last=c.animate([{transform:"none"},{transform:`translateY(${-(n-1)/n*100}%)`}], {...opt, fill:"both"}); });
+  if(last) last.onfinish=()=>{ el.textContent=to; };
+}
+/* Genie: the closing sheet shrinks into the row it belongs to, or into the ring when that row is off screen. */
+function sheetTarget(s){
+  const seen=el=>{ if(!el) return null; const r=el.getBoundingClientRect(); return r.width && r.top>=0 && r.bottom<=innerHeight ? r : null; };
+  const row={meal:["open-meal",s.meal?.id], workout:["open-workout",s.w?.id], recipeView:["open-recipe",s.id], recipe:["open-recipe",s.rec?.id], food:["open-food",s.food?.id], program:["prog",s.prog?.id]}[s.kind];
+  const hit=row && seen($(`#view [data-${row[0]}="${row[1]}"]`)); if(hit) return hit;
+  if(s.kind!=="meal") return null;
+  return (state.days[s.date]?.meals||[]).some(m=>m.id===s.meal.id) ? seen($(".ring")) : s.mode==="new" ? seen($("#camBtn")) : null;
+}
+let sheetAnim=null;
+function shrinkSheet(to){
+  const el=$("#sheet"), w=el.offsetWidth, h=el.offsetHeight; el.inert=true;
+  sheetAnim=el.animate([{transform:"none", opacity:1, borderRadius:"0px"},{opacity:1, offset:.55},
+    {transform:`translate(${to.left}px,${to.top}px) scale(${to.width/w},${to.height/h})`, opacity:0, borderRadius:"40px"}], {duration:260, easing:"cubic-bezier(.5,0,.8,.6)", fill:"forwards"});
+  sheetAnim.onfinish=stopSheetAnim;
+}
+function stopSheetAnim(){ if(!sheetAnim) return; const a=sheetAnim, el=$("#sheet"); sheetAnim=null; a.onfinish=null; el.inert=false; if(!S) el.hidden=true; a.cancel(); }
+/* iOS Safari only applies :active when the page listens for touches. */
+document.addEventListener("touchstart",()=>{}, {passive:true});
+
 function macroBar(label,val,goal,color,unit="g"){
   const pct=goal?Math.min(100,val/goal*100):0, over=goal&&val>goal*1.08&&!/Protein|Fiber/.test(label);
   return `<div class="mac"><div class="lab"><span>${label}</span><span class="num">${fmt(val)} / ${goal?fmt(goal):"–"}${unit?" "+unit:""}</span></div><div class="bar ${over?"over":""}"><i style="width:${pct}%;background:${color}"></i></div></div>`;
@@ -1038,6 +1097,7 @@ function mealRow(m){ const t=sumItems(m.items); return `<button class="listbtn" 
 function viewToday(){
   const k=state.date, day=state.days[k], tot=dayTot(day), T=dayTarget(k);
   const goal=T?.kcal||0, left=goal-tot.kcal, C=2*Math.PI*56, pct=goal?Math.min(1,tot.kcal/goal):0;
+  const hit=T && Math.abs(left)<=80 && T.protein-tot.p<=8;
   const meals=(day?.meals||[]).slice().sort((a,b)=>(a.time||"").localeCompare(b.time||""));
   const wks=Object.values(state.workouts).filter(w=>w.date===k);
   let h=`<div class="datenav"><button class="iconbtn" data-act="prevDay" aria-label="Föregående dag">${IC.back}</button>
@@ -1047,15 +1107,16 @@ function viewToday(){
   if(!T) h+=`<div class="card stack" style="margin-top:16px"><p><b>Ställ in dina mål först.</b></p><p class="muted small">Ange kropp, vardag och hur du tränar så räknar appen ut kalorier och makros utifrån forskningen.</p><button class="btn pri" data-go="more:goals">Ställ in mål</button></div>`;
   h+=`<div class="card" style="margin-top:16px"><div class="sum">
     <div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" stroke="var(--s3)" stroke-width="9" fill="none"/>
-    <circle cx="66" cy="66" r="56" stroke="${left<0?"var(--warn)":"var(--acc)"}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg>
-    <div class="in"><span class="big num">${goal?fmt(Math.abs(left)):fmt(tot.kcal)}</span><small>${goal?(left>=0?"kcal kvar":"kcal över"):"kcal"}</small></div></div>
+    <circle data-arc cx="66" cy="66" r="56" stroke="${hit?"var(--ok)":left<0?"var(--warn)":"var(--acc)"}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg>
+    ${hit?`<svg class="ic tick" viewBox="0 0 24 24" role="img" aria-label="Dagens mål är nått"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" stroke-dasharray="1"/></svg>`:""}
+    <div class="in"><span class="big num" data-roll="${goal?Math.abs(left):tot.kcal}">${goal?fmt(Math.abs(left)):fmt(tot.kcal)}</span><small>${goal?(left>=0?"kcal kvar":"kcal över"):"kcal"}</small></div></div>
     <div class="macros">${macroBar("Kalorier",tot.kcal,goal,"var(--acc)","")}${macroBar("Protein",tot.p,T?.protein,"var(--p)")}${macroBar("Kolhydrater",tot.c,T?.carbs,"var(--c)")}${macroBar("Fett",tot.f,T?.fat,"var(--f)")}${macroBar("Fiber",tot.fi,T?.fiber,"var(--fi)")}</div></div>
     ${T?`<p class="hint">${T.protein-tot.p>5?`${fmt(T.protein-tot.p)} g protein kvar. Sikta på ~${T.perMeal} g per måltid ${ref(10)}.`:"Proteinmålet är nått för dagen."}${T.cycled?` Veckosnittet ligger på ${fmt(T.weekKcal)} kcal.`:""}</p>`:""}</div>`;
   if(k===todayKey()){ const tw=day?.weight; h+=`<div class="row" style="margin-top:10px"><input class="in num" id="wQuick" type="number" inputmode="decimal" step="0.1" placeholder="${tw?"Vägd: "+fmt1(tw)+" kg":"Morgonvikt, kg"}" aria-label="Dagens vikt" style="flex:1"><button class="btn" data-act="saveWQuick">${tw?"Ändra":"Spara vikt"}</button></div>`; }
   if(T){ const ps=dayPlanState(k), ns=nextSlot(ps), L=ps.left, gt=gapText(L);
     const ok = L.kcal<=80 && L.p<=8;
     h+=`<div class="card stack" style="margin-top:12px">
-      <div class="row between"><b>${ok?"Dagens mål är i hamn":"Kvar idag"}</b><span class="num" style="font-size:20px;font-weight:500;color:${L.kcal<-80?"var(--warn)":"var(--acc)"}">${L.kcal>=0?fmt(L.kcal):"+"+fmt(-L.kcal)} kcal${L.kcal<0?" över":""}</span></div>
+      <div class="row between"><b>${ok?"Dagens mål är i hamn":"Kvar idag"}</b><span class="num" data-roll="${Math.abs(L.kcal)}" style="font-size:20px;font-weight:500;color:${L.kcal<-80?"var(--warn)":"var(--acc)"}">${L.kcal>=0?fmt(L.kcal):"+"+fmt(-L.kcal)} kcal${L.kcal<0?" över":""}</span></div>
       <div class="row wrapf" style="gap:8px">
         ${[["Protein",L.p,"var(--p)"],["Kolhydrater",L.c,"var(--c)"],["Fett",L.f,"var(--f)"],["Fiber",L.fi,"var(--fi)"]].map(([lbl,v,col])=>
           `<span class="tag" style="color:${v>0?col:"var(--dim)"}">${lbl} ${v>0?fmt(v)+" g kvar":"klart"}</span>`).join("")}
@@ -1413,8 +1474,10 @@ function viewSources(){
 }
 
 /* ================= Sheets ================= */
-function openSheet(obj){ S=obj; $("#sheet").hidden=false; document.body.style.overflow="hidden"; $("#sheet").scrollTop=0; renderSheet(); }
-function closeSheet(){ S?.ctl?.abort(); if(S?.url) URL.revokeObjectURL(S.url); S=null; $("#sheet").hidden=true; document.body.style.overflow=""; render(); }
+function openSheet(obj){ S=obj; stopSheetAnim(); $("#sheet").hidden=false; document.body.style.overflow="hidden"; $("#sheet").scrollTop=0; renderSheet(); }
+function closeSheet(){ S?.ctl?.abort(); if(S?.url) URL.revokeObjectURL(S.url); const was=S; S=null; document.body.style.overflow="";
+  stopSheetAnim(); landing=calm()?0:200; render(); landing=0;
+  const to=was && !calm() && sheetTarget(was); if(to) shrinkSheet(to); else $("#sheet").hidden=true; }
 const sheetHead = t => `<div class="row between" style="margin-bottom:16px"><h1>${t}</h1><button class="iconbtn" data-act="close" aria-label="Stäng">${IC.x}</button></div>`;
 function renderSheet(){
   if(!S) return;
