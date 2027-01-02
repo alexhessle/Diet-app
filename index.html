@@ -275,6 +275,13 @@ ol.refs .use{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 }
 
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--s3);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;z-index:40;max-width:calc(100% - 32px)}
+/* Netlify's free plan pins a badge to the bottom right corner. Below 1020px it would cover the menu, so lift our own UI above it. */
+@media (max-width:1020px){
+  body:has(#nl-badge-frame) nav.tabs{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) .wrap{padding-bottom:180px}
+  body:has(#nl-badge-frame) .sheet .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) .toast{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 
 <div class="wrap" id="app">
@@ -1315,7 +1322,7 @@ function viewMore(){
 const FEEDBACK="https://github.com/alexhessle/Diet-app/issues/new?title=Feedback:%20";
 function viewAbout(){
   return `<div class="about"><h1>Privacy and feedback</h1>
-  <h2>Your data</h2><div class="card prose"><p>${state.online?"Your data is saved in the app's database on your Claude account and synced between your devices.":"<b>What you enter stays in this browser.</b> There is no account, no analytics and no server that receives it. The typeface is loaded from Google Fonts, which sees your IP address but nothing you enter. Clearing your browser data deletes it, so save a backup now and then."}</p><p><button class="linkbtn" data-go="more:backup">Save or move your data</button></p></div>
+  <h2>Your data</h2><div class="card prose"><p>${state.online?"Your data is saved in the app's database on your Claude account and synced between your devices.":"<b>What you enter stays in this browser.</b> There is no account, no analytics and no server that receives it. The page is hosted by Netlify and the typeface comes from Google Fonts. Both see your IP address but nothing you enter. Clearing your browser data deletes it, so save a backup now and then."}</p><p><button class="linkbtn" data-go="more:backup">Save or move your data</button></p></div>
   <h2>Who made it</h2><div class="card prose"><p>Sourceplate is made by one person, Alex Hessle, with AI coding tools.</p></div>
   <h2>Feedback</h2><div class="card stack prose"><p>Something wrong, confusing or missing? Every suggestion helps decide what gets built next.</p><a class="btn" href="${FEEDBACK}" target="_blank" rel="noopener noreferrer">Write feedback on GitHub</a><p class="small">You need a GitHub account, and what you write there is public. Leave out your weight and other health details.</p></div></div>`;
 }
@@ -1793,9 +1800,8 @@ function sheetFood(){
 }
 
 function aiBanner(){
-  if(STANDALONE) return `<div class="warnbox"><b>Standalone version, no AI.</b>
-   <p style="margin-top:6px">This app runs entirely on your device, with no account and no AI. Log food by searching (standard foods, your recipes, My foods and earlier meals) or enter the values yourself. The portion guide helps you estimate grams.</p>
-   <p style="margin-top:6px">For photo analysis, open Sourceplate through claude.ai instead.</p></div>`;
+  if(STANDALONE) return `<div class="warnbox"><b>No photo analysis here.</b>
+   <p style="margin-top:6px">This app runs entirely on your device, with no account and no AI. Log food by searching (standard foods, your recipes, My foods and earlier meals) or enter the values yourself. The portion guide helps you estimate grams.</p></div>`;
   return `<div class="warnbox"><b>AI analysis is off in this view.</b>
    <p style="margin-top:6px">Photo analysis only works when the page runs inside Claude. Open <b>claude.ai</b> in your browser, sign in and open Sourceplate from there (menu → Artifacts) to get the camera and analysis back.</p>
    <p style="margin-top:6px">In the meantime you can log as usual: search the <b>standard foods</b>, your recipes, My foods and earlier meals, or enter the values yourself. The portion guide further down helps you estimate grams.</p></div>`;
