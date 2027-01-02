@@ -1,7 +1,8 @@
 {
   "name": "Sourceplate",
   "short_name": "Sourceplate",
-  "description": "Personlig kost- och traningsapp",
+  "description": "A food and training tracker that shows its working",
+  "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

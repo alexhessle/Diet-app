@@ -5,7 +5,7 @@ Sourceplate works out calories and macros from published formulas. The targets a
 
 ![Four screens from Sourceplate: today's meals and macros, daily targets, weight trend and training progression](docs/screens.png)
 
-*Screens show made-up sample data. The app is in Swedish.*
+*Screens show made-up sample data.*
 
 ## What it does
 
@@ -40,6 +40,8 @@ On a phone it can be added to the home screen, and it keeps working offline afte
   value, and the ring draws a tick when the day's target is met. They use CSS and the Web Animations API, and are off when
   the device asks for reduced motion.
 - Data stays in the browser's local storage, with export and import for backup. There is no account and no server.
+- The app was first written in Swedish. Data and backups from that version still load: meal types and built-in food and
+  exercise names are translated when they are read, and the numbers stay the same.
 - The code also has a photo-based meal analysis, which only works when the app runs inside Claude. It is switched off in
   this version.
 
