@@ -52,6 +52,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .sync b{width:6px;height:6px;border-radius:50%;background:var(--dim)}
 .sync.on b{background:var(--ok)}
 h2{font-size:12px;font-weight:500;color:var(--mu);text-transform:uppercase;letter-spacing:.09em;margin:26px 0 10px}
+h1:focus{outline:none}
 h1{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h3{font-size:16px;font-weight:600;margin:0;letter-spacing:-.01em}
 p{margin:0}
@@ -257,6 +258,15 @@ ol.refs .use{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 .hl{animation:hl 2s ease-out}
 @keyframes hl{from{background:rgba(228,222,210,.14)}to{background:transparent}}
 
+textarea.smart{min-height:44px;line-height:1.45;resize:none;overflow:hidden;font-size:16px}
+.parsed>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.parsed>div:last-child{border-bottom:0}
+.parsed small{display:block;color:var(--mu);font-size:12px}
+.parsed .num{text-align:right;flex:none}
+.savebar{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 14px);z-index:2}
+.sheet .wrap:has(.savebar){padding-bottom:0}
+.keep.grid2{grid-template-columns:1fr 1fr}
+
 /* Home: what is next, where the day stands, and a way to everything else */
 button.brand{background:none;border:0;padding:0;min-height:44px}
 .hubhead{margin-bottom:16px}
@@ -308,6 +318,8 @@ button.card:hover{background:var(--s2)}
   body:has(#nl-badge-frame) nav.tabs{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   body:has(#nl-badge-frame) .wrap{padding-bottom:180px}
   body:has(#nl-badge-frame) .sheet .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) .savebar{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) .sheet .wrap:has(.savebar){padding-bottom:0}
   body:has(#nl-badge-frame) .toast{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
 }
 </style>
@@ -325,13 +337,14 @@ button.card:hover{background:var(--s2)}
   <div class="in">
     <button data-tab="home" aria-current="page"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z"/></svg>Home</button>
     <button data-tab="today"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Food</button>
-    <button class="cam" id="camBtn" aria-label="Log meal"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="cam" id="camBtn" aria-label="Log meal"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button data-tab="train"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Training</button>
     <button data-tab="recipes"><svg class="ic" viewBox="0 0 24 24"><path d="M5 11h14a7 7 0 0 1-14 0z"/><path d="M9 7c0-1.5 1-2 1-3M13 7c0-1.5 1-2 1-3"/></svg>Recipes</button>
   </div>
 </nav>
 
-<div class="sheet" id="sheet" hidden><div class="wrap" id="sheetBody"></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden><div class="wrap" id="sheetBody"></div></div>
+<div id="toasts" role="status"></div>
 <datalist id="exList"></datalist>
 <script>
 /* ================= Sources ================= */
@@ -350,7 +363,7 @@ const REFS = [
  {id:12,t:"Kerksick CM, Wilborn CD, Roberts MD, et al. ISSN exercise & sports nutrition review update: research & recommendations. J Int Soc Sports Nutr. 2018;15:38.",doi:"10.1186/s12970-018-0242-y",use:"Carbs ~3–5 g/kg with moderate training, 5–8 g/kg with high volume."},
  {id:13,t:"Blomhoff R, Andersen R, Arnesen EK, et al. Nordic Nutrition Recommendations 2023. Nordic Council of Ministers; 2023.",doi:"10.6027/nord2023-003",use:"At least 25 g of fiber a day (~3 g/MJ); the basis for Sweden's official dietary guidelines."},
  {id:14,t:"Hall KD. What is the required energy deficit per unit weight loss? Int J Obes. 2008;32(3):573–576.",doi:"10.1038/sj.ijo.0803720",use:"7,700 kcal/kg is a rule of thumb; real tissue change varies."},
- {id:15,t:"Swedish Food Agency (Livsmedelsverket). The Swedish Food Composition Database: nutrient values for foods in Sweden.",url:"https://soknaringsinnehall.livsmedelsverket.se/",use:"The reference the AI uses for values per 100 g (together with USDA FoodData Central)."},
+ {id:15,t:"Swedish Food Agency (Livsmedelsverket). The Swedish Food Composition Database: nutrient values for foods in Sweden.",url:"https://soknaringsinnehall.livsmedelsverket.se/",use:"Nutrient values per 100 g, used together with USDA FoodData Central."},
  {id:16,t:"Regulation (EU) No 1169/2011 of the European Parliament and of the Council on the provision of food information to consumers, Annex XIV (energy conversion factors).",url:"https://eur-lex.europa.eu/eli/reg/2011/1169/oj",use:"4 kcal/g for protein and carbs, 9 for fat, 2 for fiber, 7 for alcohol. The app calculates energy exactly this way."},
  {id:17,t:"Levine JA. Non-exercise activity thermogenesis (NEAT). Best Pract Res Clin Endocrinol Metab. 2002;16(4):679–702.",doi:"10.1053/beem.2002.0227",use:"Everyday movement is the most variable part of energy expenditure."},
  {id:18,t:"Westerterp KR. Diet induced thermogenesis. Nutr Metab (Lond). 2004;1:5.",doi:"10.1186/1743-7075-1-5",use:"The thermic effect of food is ~10% of intake; highest for protein."},
@@ -431,7 +444,7 @@ const LEVELS = [
    <p><b>7,700 kcal per kg</b> is a rule of thumb for fat tissue. Real weight change also includes water, glycogen and protein, so the pace will differ, especially in the first 1–3 weeks ${ref(14)}. That is why the app only uses the rule to set your starting target, then recalculates your expenditure from your own weight and food data.</p>`},
   {t:"Calories and macronutrients", s:"Energy per gram: protein 4, carbs 4, fat 9, fiber 2, alcohol 7.", b:`
    <p>The energy in food comes from protein, carbs, fat, fiber and alcohol. EU law sets the conversion factors at 4, 4, 9, 2 and 7 kcal per gram ${ref(16)}, the same ones used on nutrition labels and by the Swedish Food Agency.</p>
-   <p>When the AI estimates a meal, the app works out the calories from the macros itself, using exactly these factors. The numbers always add up: calories = protein×4 + carbs×4 + fat×9 + fiber×2 (+ alcohol×7).</p>`},
+   <p>The app works out the calories from the macros itself, using exactly these factors. The numbers always add up: calories = protein×4 + carbs×4 + fat×9 + fiber×2 (+ alcohol×7).</p>`},
   {t:"Why your weight jumps from day to day", s:"±1–2 kg in a day is water and food in your gut, not fat.", b:`
    <p>Glycogen (the carb store in your muscles and liver) is stored together with water, roughly 3 g of water per gram of glycogen ${ref(46)}. A high-carb day can add 1 kg on the scale without a single gram of fat. Salt, gut contents, muscle soreness and stress also play a part.</p>
    <p>That is why the app shows a <b>7-day moving average</b>. Weigh yourself in the morning after using the bathroom, before eating or drinking, ideally 4–7 days a week.</p>`},
@@ -439,7 +452,7 @@ const LEVELS = [
    <p>Formulas for energy expenditure land within ±10% for most people ${ref(2)}. Estimating food from photos can be off by 20–30%, mostly on oil, butter, sauces and portion size.</p>
    <ul><li><b>Log everything</b>, including drinks, dressing and small bites. Anything you leave out makes your measured expenditure too low.</li>
    <li><b>Weigh what you eat often</b> a few times and save it in My foods or as a recipe.</li>
-   <li><b>Photograph the nutrition label</b> on packaged food to get exact values.</li>
+   <li><b>Copy the nutrition label</b> into My foods once, and you get exact values every time you log it.</li>
    <li>Write amounts in the note next to the photo ("150 g chicken, 1 tbsp oil").</li></ul>
    <p>Random errors even out over the week. What matters is that you log the same way every time. Your measured expenditure then corrects for the rest.</p>`},
  ]},
@@ -469,7 +482,7 @@ const LEVELS = [
    <p>Whether you eat 3 or 6 meals a day matters less. Choose what makes the plan easy to stick to.</p>`},
   {t:"Alcohol", s:"7 kcal/g and poorer recovery.", b:`
    <p>Alcohol provides 7 kcal per gram ${ref(16)} and no nutrients. After a workout, a large amount of alcohol (1.5 g/kg, a heavy night out) lowered muscle protein synthesis by 24% even when protein was taken with it, and by 37% when combined with carbs ${ref(43)}. Alcohol also worsens sleep.</p>
-   <p>Log your drinks. The AI counts the energy from alcohol.</p>`},
+   <p>Log your drinks. The energy from alcohol counts.</p>`},
   {t:"Supplements that actually work", s:"Creatine and caffeine have strong support. Most others don't.", b:`
    <p><b>Creatine monohydrate</b>, 3–5 g/day, increases strength and muscle mass when combined with training, and is well studied and safe for healthy people ${ref(26)}. It doesn't matter when you take it. Your weight may go up 1–2 kg from water in the muscles during the first weeks.</p>
    <p><b>Caffeine</b>, 3–6 mg/kg about 60 minutes before training, improves performance ${ref(27)}. Avoid it late in the day, since it worsens sleep.</p>
@@ -595,7 +608,7 @@ const dayLabel = k => { const t=todayKey(); if(k===t) return "Today"; if(k===add
 const shortDate = k => new Date(k+"T12:00:00").toLocaleDateString("en-US",{day:"numeric",month:"short"});
 const MEALTYPES = ["Breakfast","Lunch","Dinner","Snack","Pre-workout","Post-workout"];
 const guessType = () => { const h=new Date().getHours(); return h<10?"Breakfast":h<14?"Lunch":h>=17&&h<21?"Dinner":"Snack"; };
-function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2800); }
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; $("#toasts").appendChild(t); setTimeout(()=>t.remove(),Math.max(2800,msg.length*70)); }
 const IC = {
   back:`<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>`,
   fwd:`<svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>`,
@@ -679,13 +692,21 @@ const COLS = ["workouts","templates","recipes","foods"];
 const state = {profile:null, days:{}, workouts:{}, templates:{}, recipes:{}, foods:{}, date:todayKey(), tab:"home", sub:null, online:false, progEx:null, goalDraft:null, recipeQ:""};
 /* The app was called Tallrik before. The storage key and the "app" tag in backups keep the old name so existing data still loads. */
 const LS="tallrik.v2";
+/* Small things that belong to this browser and not to the backup: an unfinished workout and when you last made a backup */
+function local(k,v){ if(SAMPLE) return null; try{ if(v===undefined) return localStorage.getItem("sourceplate."+k); if(v===null) localStorage.removeItem("sourceplate."+k); else localStorage.setItem("sourceplate."+k,v); }catch(e){} return null; }
 let db=null, S=null;
-if(!SAMPLE) try{
-  const s=JSON.parse(localStorage.getItem(LS)||"null") || JSON.parse(localStorage.getItem("tallrik.v1")||"null");
-  if(s){ state.profile=s.profile||null; state.days=translateSaved("days",s.days); COLS.forEach(c=>state[c]=translateSaved(c,s[c])); }
-}catch(e){}
-let lsT=null;
-function lsSave(){ if(SAMPLE) return; clearTimeout(lsT); lsT=setTimeout(()=>{ try{ localStorage.setItem(LS, JSON.stringify({profile:state.profile, days:state.days, ...Object.fromEntries(COLS.map(c=>[c,state[c]]))})); }catch(e){} },300); }
+let lsT=null, lsRaw=null;
+function useSaved(s){ if(!s) return; state.profile=s.profile||null; state.days=translateSaved("days",s.days); COLS.forEach(c=>state[c]=translateSaved(c,s[c])); }
+if(!SAMPLE) try{ lsRaw=localStorage.getItem(LS); useSaved(JSON.parse(lsRaw||"null") || JSON.parse(localStorage.getItem("tallrik.v1")||"null")); }catch(e){}
+function lsSave(){ if(SAMPLE) return; clearTimeout(lsT); lsT=setTimeout(lsFlush,300); }
+function lsFlush(){ if(!lsT) return; clearTimeout(lsT); lsT=null;
+  const raw=JSON.stringify({profile:state.profile, days:state.days, ...Object.fromEntries(COLS.map(c=>[c,state[c]]))});
+  try{ localStorage.setItem(LS, raw); lsRaw=raw; }catch(e){ if(!db) toast("Not saved. This browser's storage is full or blocked. Download a backup under Backup before you close the app."); } }
+/* Another tab saved something: show it here too, so this tab doesn't overwrite it later */
+function lsSync(){ if(SAMPLE || db || lsT) return; let raw=null; try{ raw=localStorage.getItem(LS); }catch(e){} if(!raw || raw===lsRaw) return;
+  try{ useSaved(JSON.parse(raw)); lsRaw=raw; if(!S) safeRender(); }catch(e){} }
+addEventListener("storage", lsSync);
+addEventListener("pagehide", ()=>{ saveDraft(); lsFlush(); });
 const chains={};
 function queue(path, fn){
   chains[path]=(chains[path]||Promise.resolve()).then(fn).catch(e=>{
@@ -1134,6 +1155,23 @@ function mealRange(items){
 }
 
 /* ================= Rendering: main views ================= */
+/* Redrawing replaces the buttons, so put the keyboard focus back on the same one, or on the heading if it is gone */
+const spotOf=a=>[a.tagName, a.id, JSON.stringify(a.dataset), a.parentElement?.dataset.segk||""].join("|");
+function refocus(root, spot){ const el=$$("button,input,select,textarea,a",root).find(x=>spotOf(x)===spot) || root.querySelector("h1"); if(!el) return;
+  if(el.tagName==="H1") el.tabIndex=-1; el.focus({preventScroll:true}); }
+function redraw(root, html){ const a=document.activeElement, spot=a && root.contains(a) ? spotOf(a) : null; root.innerHTML=html; if(spot) refocus(root, spot); }
+/* The phone's back button closes the sheet first and then goes Home, before it leaves the app */
+const layers=()=>(state.tab!=="home"?1:0)+(S?1:0);
+const sp=()=>history.state?.sp||0;
+let goingBack=0, base=sp();      /* after a reload the app starts on Home, on top of the steps from before */
+function syncHistory(){ if(!STANDALONE || goingBack) return; const have=sp()-base, want=layers();
+  for(let n=have+1;n<=want;n++) history.pushState({sp:base+n},"");
+  if(want<have){ goingBack=setTimeout(()=>{ goingBack=0; },600); history.go(want-have); } }
+addEventListener("popstate",()=>{ if(!STANDALONE) return;
+  if(goingBack){ clearTimeout(goingBack); goingBack=0; }
+  else if(sp()<base){ base=sp(); history.go(-base-1); return; }
+  else if(sp()-base<layers()){ if(S) askClose(); else { state.tab="home"; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); } }
+  syncHistory(); });
 function render(){
   if(state.tab==="more" && !state.sub) state.tab="home";
   if(state.tab==="home") state.date=todayKey();      /* Home is always about today, so what you log from it lands on today */
@@ -1141,7 +1179,8 @@ function render(){
   $$("nav.tabs [data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===cur?"page":"false"));
   const v=$("#view");
   const views={home:viewHome, today:viewToday, train:viewTrain, recipes:viewRecipes, more:viewMore};
-  v.innerHTML=(views[state.tab]||viewHome)();
+  redraw(v, (views[state.tab]||viewHome)());
+  setTimeout(syncHistory);
   if(v.querySelector(".ring") && !S) animateToday();
 }
 
@@ -1245,6 +1284,7 @@ function homeDay(T){
 }
 function nextCard(T,day){
   const card=(title,text,btns)=>`<section class="next" aria-label="Next step"><h1>${title}</h1><p>${text}</p>${btns?`<div class="row wrapf">${btns}</div>`:""}</section>`;
+  const d=getDraft(); if(d) return card(`${esc(d.name||"Your workout")} isn't saved yet`, `Started ${d.date===todayKey()?"today":shortDate(d.date)}. What you filled in is still there.`, draftBtns);
   if(!T) return card("Set your goals","Enter your body, your days and your training, and get calories and macros with the studies behind them.",`<button class="btn" data-go="more:goals">Set goals</button>`);
   const {next:n, ps, full}=day, L=ps.left;
   if(n?.workout) return card(n.tpl?`${esc(n.tpl.name)} is next`:"Your workout is next",
@@ -1283,7 +1323,7 @@ function viewHome(){
   b+=weighRow(tw);
   const WS=weekStatus();
   if(WS && (Object.keys(state.days).length || Object.keys(state.workouts).length)) b+=`<h2>Last 7 days</h2><div class="daylist">${WS.rows.map((r,i)=>`<button data-go="${["today","today","train","more:weight"][i]}"><span style="width:10px;height:10px;border-radius:50%;justify-self:center;background:${r.ok?"var(--ok)":r.warn?"var(--dim)":"var(--warn)"}" role="img" aria-label="${r.ok?"On track":r.warn?"Not enough data":"Off track"}"></span><span class="nm">${esc(r.l)}</span><span class="num">${esc(r.v)}</span></button>`).join("")}</div>`;
-  return `<p class="muted hubhead">${date}${T?`. ${T.isTrain?"Training day":"Rest day"}.`:""}</p><div class="hub"><div>${a}</div><div>${b}${homeLinks()}${DISCLAIMER}</div></div>`;
+  return `<p class="muted hubhead">${date}${T?`. ${T.isTrain?"Training day":"Rest day"}.`:""}</p><div class="hub"><div>${a}</div><div>${b}${backupHTML()?`<h2>Backup</h2>${backupHTML()}`:""}${homeLinks()}${DISCLAIMER}</div></div>`;
 }
 function viewToday(){
   const k=state.date, day=state.days[k], tot=dayTot(day), T=dayTarget(k);
@@ -1323,7 +1363,7 @@ function viewToday(){
           <div class="small dim num">Target P ${sl.protein} · C ${sl.carbs} · F ${sl.fat} g${sl.got.kcal>0?` · logged P ${fmt(sl.got.p)} · ${rest>30?`${fmt(rest)} kcal left`:"done"}`:""}</div></div>`;}).join("")}
       <p class="small dim" style="margin-top:10px">Protein is spread evenly across meals ${ref(10)}, carbs go around your workout ${ref(22)}. Change the number of meals and your training time under Goals.</p></div></details>`; }
   h+=`<h2>Meals</h2>`;
-  h+= meals.length ? `<div class="stack">${meals.map(mealRow).join("")}</div>` : `<div class="empty">Nothing logged ${k===todayKey()?"yet today":"on this day"}.<br><button class="btn pri" style="margin-top:14px" data-act="newMeal">Log meal</button></div>`;
+  h+= meals.length ? `<div class="stack">${meals.map(mealRow).join("")}</div>` : `<div class="empty">Nothing logged ${k===todayKey()?"yet today":"on this day"}.<div class="row wrapf" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="newMeal">Log meal</button>${state.days[addDays(k,-1)]?.meals?.length?`<button class="btn" data-act="copyDay">Copy the day before</button>`:""}</div></div>`;
   if(wks.length){ h+=`<h2>Training</h2><div class="stack">${wks.map(workoutRow).join("")}</div>`;
     if(T) h+=`<p class="small dim" style="margin-top:8px">The energy you burn in training is already part of your daily target, as a weekly average ${T.useLogged?"(from logged workouts)":"(from your weekly schedule)"}.</p>`; }
   if(day?.weight && k!==todayKey()) h+=`<p class="small dim" style="margin-top:14px">Weight: <span class="num">${fmt1(day.weight)}</span> kg</p>`;
@@ -1352,6 +1392,7 @@ function viewTrain(){
     <div class="tile"><small>Working sets</small><b class="num">${wkSets}</b></div></div>
   <p class="small dim" style="margin-top:8px">≈ ${fmt(wkK)} kcal from training this week ${ref(3,4)}.</p>
   `;
+  const d=getDraft(); if(d) h+=`<div class="card stack" style="margin-top:14px"><p><b>${esc(d.name||"Your workout")} isn't saved yet.</b></p><div class="row wrapf">${draftBtns}</div></div>`;
   h+=`<h2>Start a workout</h2>`;
   if(tpls.length){
     h+=`<div class="progs">${tpls.map(t=>{ const n=(t.exercises||[]).length;
@@ -1541,20 +1582,23 @@ function viewGoals(){
     <div><p class="small muted" style="margin-bottom:6px">Training days (used when no workout is logged)</p>
      <div class="row wrapf" style="gap:6px">${WEEKDAYS.map((d,i)=>`<button class="chip" data-act="toggleDay" data-i="${i}" style="${g.trainDays[i]?"background:var(--s3);border-color:var(--mu);color:var(--tx)":"color:var(--dim)"}">${d}</button>`).join("")}</div></div>
    </div>
-   <div class="card stack"><h3>AI photo analysis</h3>${seg("G:precision",{default:"Standard (fast)",complex:"Thorough (slower)"},g.precision)}
-    <p class="small dim">Thorough uses the most capable model. It takes longer and uses more of your Claude allowance.</p></div>
+   ${STANDALONE?"":`<div class="card stack"><h3>AI photo analysis</h3>${seg("G:precision",{default:"Standard (fast)",complex:"Thorough (slower)"},g.precision)}
+    <p class="small dim">Thorough uses the most capable model. It takes longer and uses more of your Claude allowance.</p></div>`}
    <button class="btn pri block" data-act="saveGoals">Save and calculate</button>
    ${L&&(!T||L.kcal!==T.kcal||L.protein!==T.protein)?`<p class="small muted" style="text-align:center">Preview: ${fmt(L.kcal)} kcal · ${L.protein} g protein</p>`:""}
   </div>`;
   if(T){
     const P=T.p;
+    if(num(P.age)<18) h+=`<div class="warnbox" style="margin-top:12px"><b>These numbers are not made for you.</b> The formulas come from studies on adults, and you need enough energy to grow. Talk to a parent, a school nurse or a doctor before you count calories.</div>`;
+    if(T.bmi<18.5 && P.goal==="cut") h+=`<div class="warnbox" style="margin-top:12px"><b>Losing weight is not recommended here.</b> Your BMI is ${fmt1(T.bmi)}, which is already under 18.5. Choose Maintain or Build, and talk to a doctor if you want to weigh less.</div>`;
     h+=`<h2>Your daily targets</h2><div class="tiles">
       <div class="tile wide"><small>Calories</small><b class="num">${fmt(T.kcal)} kcal</b><span>${esc(T.adjText)}</span></div>
       <div class="tile"><small>Protein</small><b class="num" style="color:var(--p)">${T.protein} g</b><span>${fmt1(T.pgk)} g/kg body weight</span></div>
       <div class="tile"><small>Carbs</small><b class="num" style="color:var(--c)">${T.carbs} g</b><span>${fmt1(T.carbsPerKg)} g/kg</span></div>
       <div class="tile"><small>Fat</small><b class="num" style="color:var(--f)">${T.fat} g</b><span>25% of energy</span></div>
       <div class="tile"><small>Fiber</small><b class="num" style="color:var(--fi)">${T.fiber} g</b><span>minimum</span></div>
-      <div class="tile wide"><small>Fluids</small><b class="num">~${fmt1(T.water*0.8)} L of drinks</b><span>+ 0.5–1 L per hour of training ${ref(25,24)}</span></div></div>`;
+      <div class="tile wide"><small>Fluids</small><b class="num">~${fmt1(T.water*0.8)} L of drinks</b><span>+ 0.5–1 L per hour of training ${ref(25,24)}</span></div></div>
+      <button class="btn pri block" style="margin-top:10px" data-tab="home">Go to today</button>`;
     const DT=dayTarget(todayKey()), DR={...DT, isTrain:!DT.isTrain};
     if(DT.cycled){
       const cs=cycleSplit(P);
@@ -1593,7 +1637,9 @@ function sheetProgram(){
   const p=S.prog;
   let h=sheetHead(S.mode==="edit"?"Program":"New program")+`<div class="stack">
    <label class="f">Name<input class="in" id="pName" data-k="S:prog.name" value="${esc(p.name)}" placeholder="e.g. Push, Pull, Legs, Upper body"></label>`;
-  if(S.mode==="new"){
+  if(S.mode==="new" && STANDALONE) h+=`<label class="f">Paste a program, one exercise per line<textarea class="in" id="impText" data-k="S:impText" style="min-height:120px" placeholder="Bench press 4x6-8&#10;Incline dumbbell press 3x8-10&#10;Lateral raise 3x12-15">${esc(S.impText)}</textarea></label>
+    <button class="btn" data-act="readProgram">Turn into exercises</button>`;
+  else if(S.mode==="new"){
     h+=`<details class="card" open><summary style="cursor:pointer;font-weight:500">Paste or photograph the program</summary><div class="stack" style="margin-top:12px">
       <p class="small muted">Type or paste the workout exactly as written, one exercise per line: <span class="num">Bench press 4x8</span>. The AI turns it into a list you can log from.</p>
       <textarea class="in" id="impText" data-k="S:impText" style="min-height:120px" placeholder="Bench press 4x6-8&#10;Incline dumbbell press 3x8-10&#10;Lateral raise 3x12-15&#10;Triceps pushdown 3x10-12">${esc(S.impText)}</textarea>
@@ -1617,6 +1663,13 @@ function sheetProgram(){
   </div>`;
   return h;
 }
+/* "Bench press 4x6-8", "4 x 8 Squat", "Row: 3 sets of 10" or just a name */
+function parseProgram(text){
+  return text.split(/\n/).map(l=>l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,"").trim()).filter(Boolean).slice(0,30).map(l=>{
+    const m=l.match(/(\d+)\s*(?:x|×|\*|sets?(?:\s*(?:of|x|×))?)\s*(\d+(?:\s*[-–]\s*\d+)?|amrap|max)(?:\s*reps?)?/i);
+    const name=(m?l.replace(m[0]," "):l).replace(/[\s:,–-]+$/,"").replace(/^[\s:,–-]+/,"").replace(/\s+/g," ").slice(0,60);
+    return {name:cap(name), sets:m?Math.min(20,Math.max(1,+m[1])):3, reps:m?m[2].replace(/\s/g,"").replace("–","-"):"8-12"}; }).filter(e=>/[a-zåäö]/i.test(e.name));
+}
 function programPrompt(text, hasImg){
   return `Extract ONE strength-training workout program from the ${hasImg?"attached image":""}${hasImg&&text?" and the ":""}${text?"text":""} below. It is a gym session such as Push, Pull or Legs.
 Return every exercise in the order listed, with the planned number of working sets and the rep target as written ("8-12", "5", "AMRAP"). Write the exercise names in English, and use these names when they fit: ${EXERCISES.join(", ")}. Ignore warm-up notes, rest times and comments.
@@ -1634,16 +1687,38 @@ function viewFoods(){
 }
 
 function exportData(){ return JSON.stringify({app:"tallrik", version:7, exported:new Date().toISOString(), profile:state.profile, days:state.days, ...Object.fromEntries(COLS.map(c=>[c,state[c]]))}); }
+function importBackup(raw){
+  if(SAMPLE){ toast("Nothing is saved in the sample. Open your own first."); return; }
+  let d; try{ d=JSON.parse(raw); }catch(e){ toast("That isn't a valid backup."); return; }
+  const map=x=>x==null || (typeof x==="object" && !Array.isArray(x) && Object.values(x).every(v=>v && typeof v==="object"));
+  if(d?.app!=="tallrik"){ toast("This file isn't from Sourceplate."); return; }
+  if(![d.days,...COLS.map(c=>d[c])].every(map)){ toast("This backup is damaged, so nothing was changed."); return; }
+  const n=x=>Object.keys(x||{}).length;
+  if(!confirm(`Replace everything in the app with this backup${d.exported?` from ${String(d.exported).slice(0,10)}`:""}? It has ${plural(n(d.days),"day")}, ${plural(n(d.workouts),"workout")} and ${plural(n(d.recipes),"recipe")}.`)) return;
+  useSaved(d); lsSave(); if(!db) lsFlush();
+  if(db){ if(state.profile) writeDoc("settings/profile", state.profile);
+    Object.entries(state.days).forEach(([k,v])=>writeDoc("days/"+k, v));
+    COLS.forEach(c=>Object.entries(state[c]).forEach(([id,v])=>writeDoc(c+"/"+id, v))); }
+  state.goalDraft=null; refreshExList(); toast("Backup imported."); render();
+}
+/* Everything lives in one browser, so remind about a backup after five logged days and then once a month */
+function backupHTML(){
+  const k=todayKey(), last=local("backup"), later=local("backupLater");
+  if(!STANDALONE || SAMPLE || (last && last>addDays(k,-30)) || (later && later>k) || Object.values(state.days).filter(d=>d.meals?.length).length<5) return "";
+  return `<div class="card stack" style="margin-bottom:8px"><p><b>${last?`Your last backup is from ${shortDate(last)}.`:"You have no backup yet."}</b> <span class="muted">Your log only exists in this browser.</span></p><div class="row wrapf"><button class="btn" data-act="doExport">Download backup</button><button class="btn ghost" data-act="laterBackup">Later</button></div></div>`;
+}
 function viewBackup(){
   const n=Object.keys(state.days).length, w=Object.keys(state.workouts).length;
-  return `<h1>Backup</h1><p class="muted small" style="margin-top:4px">${state.online?"Your data is in the app's database on your Claude account and syncs between devices.":"This version saves everything locally in this browser. Clearing your browser data deletes it, so make a backup now and then."}</p>
+  return `<h1>Backup</h1><p class="muted small" style="margin-top:4px">${state.online?"Your data is in the app's database on your Claude account and syncs between devices.":"This version saves everything locally in this browser. Clearing your browser data deletes it, and Safari can delete it if you use Safari for seven days without opening the app, unless the app is on your home screen. Make a backup now and then."}</p>
+  ${local("backup")?`<p class="small muted" style="margin-top:4px">Last backup: ${shortDate(local("backup"))}.</p>`:""}
   <div class="tiles" style="margin-top:14px;grid-template-columns:repeat(3,1fr)">
     <div class="tile"><small>Days</small><b class="num">${n}</b></div><div class="tile"><small>Workouts</small><b class="num">${w}</b></div>
     <div class="tile"><small>Recipes</small><b class="num">${Object.keys(state.recipes).length}</b></div></div>
   <h2>Export</h2><div class="card stack"><button class="btn pri" data-act="doExport">Download backup</button><div id="expBox"></div></div>
-  <h2>Import</h2><div class="card stack"><p class="small muted">Paste an earlier backup. It replaces everything in the app.</p>
-   <textarea class="in" id="impData" style="min-height:90px" placeholder="Paste here" aria-label="Backup data"></textarea>
-   <button class="btn" data-act="doImport">Import backup</button></div>`;
+  <h2>Import</h2><div class="card stack"><p class="small muted">A backup replaces everything in the app. You are asked before it happens.</p>
+   <label class="btn filebtn"><input type="file" accept=".json,application/json" id="impBackup" class="hidefile">Choose a backup file</label>
+   <details><summary class="small muted" style="cursor:pointer">Paste it as text instead</summary><div class="stack" style="margin-top:10px"><textarea class="in" id="impData" style="min-height:90px" placeholder="Paste here" aria-label="Backup data"></textarea>
+   <button class="btn" data-act="doImport">Import backup</button></div></details></div>`;
 }
 /* ---- learn ---- */
 function viewLearn(){
@@ -1653,31 +1728,67 @@ function viewLearn(){
 function viewSources(){
   return `<h1>Sources</h1><p class="muted small" style="margin-top:4px">Everything the app calculates and claims is based on these publications.</p>
   <div class="card" style="margin-top:16px"><ol class="refs">${REFS.map(r=>`<li id="ref-${r.id}" value="${r.id}">${esc(r.t)}<span class="use">${esc(r.use)}</span><a href="${r.url||"https://doi.org/"+r.doi}" target="_blank" rel="noopener">${r.url?r.url.replace(/^https:\/\//,""):"doi.org/"+r.doi}</a></li>`).join("")}</ol></div>
-  <h2>How the AI analysis calculates</h2><div class="card prose"><p>The AI (Claude, through your own account) identifies each part of the meal, estimates the grams and gives nutrient values per 100 g from the Swedish Food Agency's database or USDA ${ref(15)}. <b>The app then does the math itself</b>: grams × value, and calories with the EU conversion factors ${ref(16)}, so everything adds up.</p>
-  <p>If the food is in your recipes or My foods, your saved values are used instead. Estimates from photos can be off by 20–30%, mostly on fat and portion size.${STANDALONE?" This version runs without AI, so the analysis is switched off here.":""}</p></div>`;
+  <h2>Where the food values come from</h2><div class="card prose"><p>Foods marked Food table come from the German food composition table Bundeslebensmittelschlüssel (BLS) 4.0 by the Max Rubner-Institut, <a href="https://www.blsdb.de" target="_blank" rel="noopener">blsdb.de</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The app uses an extract: values are rounded to 0.1 g and calories are recalculated with the EU conversion factors ${ref(16)}. Standard foods are approximate values for everyday foods. When you type a count or a volume, like 2 eggs or 1 dl rice, the grams are a typical weight and are shown as “about”.</p></div>
+  ${STANDALONE?"":`<h2>How the AI analysis calculates</h2><div class="card prose"><p>The AI (Claude, through your own account) identifies each part of the meal, estimates the grams and gives nutrient values per 100 g from the Swedish Food Agency's database or USDA ${ref(15)}. <b>The app then does the math itself</b>: grams × value, and calories with the EU conversion factors ${ref(16)}, so everything adds up.</p>
+  <p>If the food is in your recipes or My foods, your saved values are used instead. Estimates from photos can be off by 20–30%, mostly on fat and portion size.</p></div>`}`;
 }
 
 /* ================= Sheets ================= */
-function openSheet(obj){ S=obj; stopSheetAnim(); $("#sheet").hidden=false; document.body.style.overflow="hidden"; $("#sheet").scrollTop=0; renderSheet(); }
+const sheetJSON=()=>JSON.stringify(S.meal||S.w||S.rec||S.food||S.prog);
+let opener=null;
+function openSheet(obj){ const a=document.activeElement; if(!S) opener=a && a!==document.body ? spotOf(a) : null;
+  S=obj; S.snap??=sheetJSON(); stopSheetAnim(); $("#sheet").hidden=false; document.body.style.overflow="hidden"; $("#sheet").scrollTop=0;
+  if(a && $("#sheet").contains(a)) a.blur();
+  renderSheet(); $("#app").inert=$("nav.tabs").inert=true;
+  if(S.kind==="meal" && S.mode==="new" && finePointer()) $("#libQ").focus(); else refocus($("#sheetBody"),"");
+  setTimeout(syncHistory); }
 function closeSheet(){ S?.ctl?.abort(); if(S?.url) URL.revokeObjectURL(S.url); const was=S; S=null; document.body.style.overflow="";
+  $("#app").inert=$("nav.tabs").inert=false;
   stopSheetAnim(); landing=calm()?0:200; render(); landing=0;
+  if(opener){ const o=opener; opener=null; if($("#camBtn") && spotOf($("#camBtn"))===o) $("#camBtn").focus({preventScroll:true}); else refocus($("#view"),o); }
   const to=was && !calm() && sheetTarget(was); if(to) shrinkSheet(to); else $("#sheet").hidden=true; }
-const sheetHead = t => `<div class="row between" style="margin-bottom:16px"><h1>${t}</h1><button class="iconbtn" data-act="close" aria-label="Close">${IC.x}</button></div>`;
+/* Close button, Escape and the back button. A new workout is kept as a draft; anything else you changed is asked about. */
+function askClose(){
+  if(!S) return true;
+  const changed=S.snap!==sheetJSON() && !(S.kind==="meal" && S.mode==="new" && !S.meal.items.length);
+  if(changed && S.kind==="workout" && S.mode==="new" && !SAMPLE){ saveDraft(); toast("Your workout is kept. Finish it from Home or Training."); }
+  else if(changed && !confirm("Close without saving?")) return false;
+  closeSheet(); return true;
+}
+/* A workout you have started is kept in the browser until you save it or throw it away */
+function saveDraft(){ if(S?.kind==="workout" && S.mode==="new" && S.snap!==sheetJSON()) local("workout", JSON.stringify(S.w)); }
+function getDraft(){ try{ const w=JSON.parse(local("workout")); return w?.id && Array.isArray(w.exercises) ? w : null; }catch(e){ return null; } }
+const draftBtns=`<button class="btn" data-act="resumeWorkout">Continue</button><button class="btn ghost" data-act="dropWorkout">Throw away</button>`;
+const finePointer=()=>matchMedia("(pointer:fine)").matches;
+function backToSearch(){ if(finePointer()) $("#libQ,#ingQ")?.focus({preventScroll:true}); }
+const grow=el=>{ el.style.height="auto"; el.style.height=el.scrollHeight+2+"px"; };
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && S && !e.defaultPrevented){ e.preventDefault(); askClose(); return; }
+  if(e.key==="Enter" && !e.shiftKey && !e.isComposing && /^(libQ|ingQ)$/.test(e.target.id)){ e.preventDefault(); e.target.closest(".stack").parentElement.querySelector("#libRes button:is([data-act=addAll],[data-i='0']),#ingRes button:is([data-act=addAll],[data-i='0'])")?.click(); }
+});
+const sheetHead = t => `<div class="row between" style="margin-bottom:16px"><h1 id="sheetTitle">${t}</h1><button class="iconbtn" data-act="close" aria-label="Close">${IC.x}</button></div>`;
 function renderSheet(){
   if(!S) return;
   const f={meal:sheetMeal, workout:sheetWorkout, recipe:sheetRecipe, recipeView:sheetRecipeView, food:sheetFood, program:sheetProgram}[S.kind];
-  $("#sheetBody").innerHTML=f(); liveUpdate();
+  if(S.kind==="meal"||S.kind==="recipe") loadFoods();
+  redraw($("#sheetBody"), f()); $$("textarea.smart",$("#sheetBody")).forEach(grow); liveUpdate();
 }
 const thinking = t => `<div class="thinking"><div class="spin"></div><div><b>${t}</b><p class="small muted">Usually takes 10–60 seconds.</p></div><button class="btn sm" data-act="stopAI" style="margin-left:auto">Cancel</button></div>`;
 const pickPair = (id1,l1,id2,l2,sub) => `<div class="pick"><label><input type="file" accept="image/*" capture="environment" id="${id1}">${IC.cam}${l1}${sub?`<small>${sub}</small>`:""}</label><label><input type="file" accept="image/*" id="${id2}">${IC.img}${l2}</label></div>
 <p class="small dim">Nothing happens when you tap? Some in-app browsers block the camera. Copy the photo in your phone's gallery and paste it here, or open Sourceplate in Safari or Chrome.</p>`;
-const srcTag = s => ({ai:"AI",recipe:"Recipe",food:"My foods",manual:"Manual",hist:"Earlier",label:"Label",std:"Standard"}[s]||"");
+const srcTag = s => ({ai:"AI",recipe:"Recipe",food:"My foods",manual:"Manual",hist:"Earlier",label:"Label",std:"Standard",bls:"Food table"}[s]||"");
 
 /* ---- meal builder ---- */
 function newMeal(){ openSheet({kind:"meal", mode:"new", date:state.date, meal:{id:uid(), name:"", type:guessType(), time:nowHM(), thumb:null, items:[]}, note:"", q:""}); }
-function recentMeals(){ const seen=new Set(), out=[];
-  Object.values(state.days).sort((a,b)=>b.date.localeCompare(a.date)).forEach(d=>(d.meals||[]).slice().reverse().forEach(m=>{const n=(m.name||"").trim().toLowerCase(); if(n&&!seen.has(n)&&out.length<8){seen.add(n);out.push(m);}}));
-  return out; }
+/* Meals you log most at this time of day, newest version of each */
+function usualMeals(type){
+  const m=new Map(), from=addDays(todayKey(),-60);
+  Object.values(state.days).filter(d=>d.date>=from).sort((a,b)=>b.date.localeCompare(a.date)).forEach(d=>(d.meals||[]).forEach(x=>{ const k=(x.name||"").trim().toLowerCase(); if(!k||!x.items?.length) return;
+    const e=m.get(k)||{x,n:0,same:0}; e.n++; if(x.type===type){ e.same++; if(e.x.type!==type) e.x=x; } m.set(k,e); }));
+  const all=[...m.values()], same=all.filter(e=>e.same);
+  return (same.length?same.sort((a,b)=>b.same-a.same):all.sort((a,b)=>b.n-a.n)).slice(0,5).map(e=>e.x);
+}
+function autoName(items){ const n=[...new Set(items.map(i=>(i.name||"").split(",")[0].trim()).filter(Boolean))]; return n.slice(0,3).map((x,i)=>i?x[0].toLowerCase()+x.slice(1):x).join(", ")+(n.length>3?" and more":""); }
 function itemRows(items, root){
   return items.map((it,i)=>`<div class="item"><input class="nm in" id="${root}n${i}" value="${esc(it.name)}" data-k="S:${root}.${i}.name" aria-label="Name">
    <div class="gr"><button type="button" data-step="-10" data-i="${i}" data-root="${root}" aria-label="Decrease by 10 g">−</button><input class="num" type="number" inputmode="decimal" id="${root}g${i}" data-k="S:${root}.${i}.grams" data-num value="${Math.round(it.grams)}" aria-label="Grams"><button type="button" data-step="10" data-i="${i}" data-root="${root}" aria-label="Increase by 10 g">+</button><span class="small dim">g</span></div>
@@ -1691,16 +1802,18 @@ function manualBox(prefix){ return `<details class="card" id="${prefix}Box"><sum
   <input class="in num" id="${prefix}C" type="number" inputmode="decimal" placeholder="carbs"><input class="in num" id="${prefix}F" type="number" inputmode="decimal" placeholder="fat"><input class="in num" id="${prefix}Fi" type="number" inputmode="decimal" placeholder="fiber">
   <button class="btn full" data-act="addManual" data-prefix="${prefix}">Add</button></div><p class="small dim" style="margin-top:8px">Values for the whole amount. Leave kcal empty to calculate it from the macros.</p></details>`; }
 function sheetMeal(){
-  const m=S.meal, items=m.items, rec=recentMeals();
+  const m=S.meal, items=m.items, rec=usualMeals(m.type);
   let h=sheetHead(S.mode==="edit"?"Meal":"Log meal")+`<div class="stack">`;
-  if(S.mode==="new" && !items.length && rec.length) h+=`<div><h2 style="margin-top:0">Eat the same again</h2><div class="chips">${rec.map(r=>`<button class="chip" data-repeat="${r.id}">${esc(r.name)} · <span class="num">${fmt(sumItems(r.items).kcal)}</span></button>`).join("")}</div></div>`;
-  if(state.ai==="off") h+=aiBanner();
+  h+=`<div class="grid2 keep"><label class="f">Meal<select class="in" id="mType" data-k="S:meal.type">${MEALTYPES.map(t=>`<option ${t===m.type?"selected":""}>${t}</option>`).join("")}</select></label>
+    <label class="f">Time<input class="in num" id="mTime" type="time" data-k="S:meal.time" value="${esc(m.time||"")}"></label></div>`;
+  if(state.ai==="off" && !STANDALONE) h+=aiBanner();
   if(S.url) h+=`<div class="preview"><img src="${S.url}" alt="Selected photo"><button class="iconbtn" data-act="clearImg" aria-label="Remove photo">${IC.x}</button></div>`;
   else if(m.thumb && S.mode==="edit") h+=`<img src="${m.thumb}" alt="" style="width:88px;height:88px;border-radius:12px;object-fit:cover">`;
   else if(!STANDALONE) h+=pickPair("mealCam","Take photo","mealGal","Choose photo");
-  h+=`<label class="f">${STANDALONE?"Note":"Details that make the analysis more accurate"}<textarea class="in" id="noteIn" data-k="S:note" placeholder="e.g. 150 g chicken breast, 200 ml cooked rice, fried in 1 tbsp olive oil">${esc(S.note)}</textarea></label>`;
+  if(!STANDALONE) h+=`<label class="f">Details that make the analysis more accurate<textarea class="in" id="noteIn" data-k="S:note" placeholder="e.g. 150 g chicken breast, 200 ml cooked rice, fried in 1 tbsp olive oil">${esc(S.note)}</textarea></label>`;
   if(!STANDALONE) h+= S.busy ? thinking("Analyzing your meal…") : `<button class="btn ${items.length?"":"pri"} block" data-act="analyzeMeal">${S.file?"Analyze photo":"Analyze description"}${items.some(i=>i.src==="ai")?" again":""}</button>`;
-  h+=`<div class="stack"><input class="in" id="libQ" placeholder="Search foods, recipes and earlier meals" value="${esc(S.q)}" autocomplete="off" aria-label="Search"><div id="libRes"></div></div>`;
+  h+=`<div class="stack"><label class="f">${items.length?"Add more":"What did you eat?"}<textarea class="in smart" id="libQ" rows="1" placeholder="Search, or type 2 eggs, 100 g bread" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">${esc(S.q)}</textarea></label><div id="libRes">${libResultsHTML(S.q,"addLib")}</div></div>`;
+  if(S.mode==="new" && !items.length && rec.length) h+=`<div><h2 style="margin-top:6px">${rec[0].type===m.type?`Your usual ${esc(m.type.toLowerCase())}`:"Eat the same again"}</h2><div class="results">${rec.map(r=>`<button data-repeat="${r.id}"><span><span style="display:block">${esc(r.name)}</span><small class="dim">${esc(r.items.length>1?r.items.map(i=>i.name.split(",")[0]).join(", "):r.type||"")}</small></span><span class="num small muted" style="flex:none">${fmt(sumItems(r.items).kcal)} kcal</span></button>`).join("")}</div></div>`;
   if(items.length || S.mode==="edit"){
     h+=`<h2 style="margin:8px 0 0">Contents</h2>`;
     if(m.assumptions) h+=`<p class="note">${esc(m.assumptions)} ${m.confidence?`<span class="badge b-${m.confidence}">${{high:"Confident",medium:"Approximate",low:"Uncertain"}[m.confidence]}</span>`:""}</p>`;
@@ -1718,36 +1831,112 @@ function sheetMeal(){
     <dl class="kv" style="margin-top:12px">${PORTION_GUIDE.map(([a,b,c])=>`<dt>${esc(a)}${b?` <span class="dim">${esc(b)}</span>`:""}</dt><dd class="num">${esc(c)}</dd>`).join("")}</dl>
     <p class="small dim" style="margin-top:10px">Weigh the foods you eat often just once, then save them as a food or recipe. After that you never have to guess those again.</p></details>`;
   if(items.length || S.mode==="edit"){
-    h+=`<label class="f">Name<input class="in" id="mName" data-k="S:meal.name" value="${esc(m.name)}" placeholder="e.g. Chicken and rice"></label>
-    <label class="f">Meal${seg("S:meal.type",Object.fromEntries(MEALTYPES.map(t=>[t,t])),m.type)}</label>
-    <button class="btn pri block" data-act="saveMeal">${S.mode==="edit"?"Save changes":"Save meal"}</button>
+    h+=`<label class="f">Name<input class="in" id="mName" data-k="S:meal.name" value="${esc(m.name)}" placeholder="${esc(autoName(items)||"e.g. Chicken and rice")}"></label>
     <button class="btn block" data-act="mealToRecipe">Save as recipe</button>`;
     if(S.mode==="edit") h+=`<div class="grid2"><button class="btn" data-act="dupMeal">Log again today</button><button class="btn danger" data-act="delMeal">Delete</button></div>`;
+    h+=`<div class="savebar"><button class="btn pri block" data-act="saveMeal">${S.mode==="edit"?"Save changes":"Save meal"}</button></div>`;
   }
   return h+`</div>`;
 }
-function searchLib(q){
-  q=q.trim().toLowerCase(); if(q.length<2) return [];
-  const toks=q.split(/\s+/); const match=n=>{ n=n.toLowerCase(); return toks.every(t=>n.includes(t)); };
-  const out=[];
-  Object.values(state.recipes).forEach(r=>{ if(match(r.name)) out.push({kind:"recipe", id:r.id, name:r.name, sub:`Recipe · 1 serving ≈ ${fmt(portionG(r))} g`, kcal:recipePer100(r).kcal}); });
-  Object.values(state.foods).forEach(f=>{ if(match(f.name+" "+(f.brand||""))) out.push({kind:"food", id:f.id, name:f.name, sub:`My foods${f.brand?" · "+f.brand:""}`, kcal:f.per100.kcal}); });
-  STD_ALL.forEach(f=>{ if(match(f.name+" "+f.alt)) out.push({kind:"std", name:f.name, sub:"Standard value · check the package", kcal:f.per100.kcal, item:{name:f.name, grams:100, per100:clone(f.per100), src:"std"}}); });
-  const seen=new Set(out.map(o=>o.name.toLowerCase()));
-  Object.values(state.days).sort((a,b)=>b.date.localeCompare(a.date)).forEach(d=>(d.meals||[]).forEach(m=>(m.items||[]).forEach(it=>{
-    const n=(it.name||"").toLowerCase(); if(!seen.has(n) && match(n)){ seen.add(n); out.push({kind:"hist", name:it.name, sub:`Earlier · ${fmt(it.grams)} g`, kcal:it.per100.kcal, item:it}); } })));
-  return out.slice(0,10);
+/* The big food table (German BLS, about 7,000 foods). Loaded the first time you open a meal or a recipe. */
+let BLS=[], blsLoad=null;
+function loadFoods(){
+  if(!STANDALONE || blsLoad) return;
+  blsLoad=fetch("foods.json").then(r=>{ if(!r.ok) throw 0; return r.json(); })
+    .then(a=>{ BLS=a.map(([name,p,c,f,fi,al])=>({name, lc:name.toLowerCase(), per100:{kcal:atwater(p,c,f,fi,al),p,c,f,fi}})); refreshResults(); })
+    .catch(()=>{ blsLoad=null; });      /* offline before it was saved: the built-in foods still work, and the next meal tries again */
 }
-function libResultsHTML(q, act){ const r=searchLib(q); if(!r.length) return q.trim().length>=2?`<p class="small dim">No matches. ${STANDALONE?"Add the food":"Photograph the label"} under My foods or enter the values yourself.</p>`:"";
-  window.__libRes=r; return `<div class="results">${r.map((x,i)=>`<button data-act="${act}" data-i="${i}"><span><span style="display:block">${esc(x.name)}</span><small class="dim">${esc(x.sub)}</small></span><span class="num small muted">${fmt(x.kcal)} kcal/100 g</span></button>`).join("")}</div>`; }
+/* Other words for the same thing, so a search finds the name the tables use */
+const ALIAS={yoghurt:["yogurt"],prawn:["shrimp"],minced:["ground"],mince:["ground","minced"],ground:["minced"],wholemeal:["whole-grain"],wholegrain:["whole-grain","wholemeal"],zucchini:["courgette"],eggplant:["aubergine"],arugula:["rocket"],oatmeal:["porridge","oats"],coke:["cola"],soda:["lemonade"],fries:["french fries"],soy:["soya"],cilantro:["coriander"],garbanzo:["chickpeas"],kvarg:["quark"],beet:["beetroot"],nutella:["nut nougat"]};
+/* What a bare word most likely means in the big table */
+const USUAL=new Map(Object.entries({"beer":"Pale beer","wine":"Red wine dry","white wine":"White wine medium dry","red wine":"Red wine dry","mozzarella":"Mozzarella min. 45 % fat in dry matter","feta":"Feta min. 45 % fat in dry matter","parmesan":"Parmesan cheese min. 30 % fat in dry matter","brie":"Brie cheese min. 50 % fat in dry matter","camembert":"Camembert cheese min. 50 % fat in dry matter","gouda":"Gouda cheese 48 % fat in dry matter","edam":"Edam cheese min. 45 % fat in dry matter","ham":"Parma ham","turkey":"Turkey breast, without skin, grilled","turkey breast":"Turkey breast, without skin, grilled","pork":"Pork chop fried","pork chop":"Pork chop fried","beef":"Beef steak grilled","steak":"Beef steak grilled","meatball":"Meatballs fried","sausage":"Vienna sausage","white bread":"White bread/wheat bread","toast":"Mixed wheat toast","roll":"Wheat roll","baguette":"Wheat baguette","noodles":"Rice noodles boiled","noodle":"Rice noodles boiled","cornflakes":"Cornflakes unsweetened","cornflake":"Cornflakes unsweetened","muesli":"Muesli mix with dried fruit, unsweetened","sugar":"Sugar white (refined sugar)","honey":"Blossom honey","jam":"Jam extra quality","chocolate":"Milk chocolate","cookie":"Chocolate chip cookies","ice cream":"Vanilla ice cream","chip":"Potato chips","crisp":"Potato chips","coffee":"Coffee (infusion)","tea":"Black tea (infusion)","cola":"Cola beverage caffeinated","coke":"Cola beverage caffeinated","water":"Drinking water","lettuce":"Iceberg lettuce raw","mushroom":"Button mushroom raw","pear":"Pear raw","pineapple":"Pineapple raw","raspberry":"Raspberry raw","garlic":"Garlic raw","cabbage":"White cabbage raw","lemon":"Lemon raw","herring":"Herring raw","mackerel":"Mackerel smoked","lasagna":"Lasagna al forno (pasta sheets with Bechamel- and Bolognese sauce, gratinated with cheese)","lasagne":"Lasagna al forno (pasta sheets with Bechamel- and Bolognese sauce, gratinated with cheese)","croissant":"Danish pastry croissant","cashew":"Cashew nut","mustard":"Mustard medium hot","sour cream":"Sour cream min. 20 % fat","cream":"Whipping cream min. 36 % fat","whipping cream":"Whipping cream min. 36 % fat","kefir":"Kefir min. 3.5 % fat","cream cheese":"Cream cheese preparation min. 50 % fat in dry matter","omelette":"Omelette fried","omelet":"Omelette fried","kebab":"Doner kebab, flatbread filled with grilled poultry, salad and sauce","doughnut":"Doughnut (yeast dough) deep-fried","falafel":"Falafel (small chickpea balls) deep-fried","nutella":"Nut nougat cream (spread)","celery":"Stalk celery raw","radish":"Small red radish raw","leek":"Leek raw","popcorn":"Popcorn salty","waffle":"Waffles (cake batter)","fish finger":"Fish fingers (with Alaska pollock) fried","oatmeal":"Porridge unsweetened, with water","porridge":"Porridge unsweetened, with water","whey":"Sweet whey","soup":"Carrot soup","melon":"Honeydew melon raw","bread":"Whole-grain bread","flour":"Wheat flour, Type 405","pancake":"Pancakes unsweetened, with milk 3.5 % fat, fried","oil":"Canola oil","chicken":"Chicken breast, pan-fried","chicken breast":"Chicken breast, pan-fried","ground beef":"Ground beef 10% fat, pan-fried","minced beef":"Ground beef 10% fat, pan-fried","mince":"Ground beef 10% fat, pan-fried","yoghurt":"Greek yogurt 2%","cake":"Marble cake (cake batter)","pepper":"Bell pepper","oat":"Rolled oats, dry","bean":"Black beans, cooked","salad":"Mixed salad","yogurt":"Greek yogurt 2%","minced":"Ground beef 10% fat, pan-fried","ground":"Ground beef 10% fat, pan-fried","burger":"Hamburger (fast food)","pizza":"Pizza margherita","fry":"French fries, oven-baked","nut":"Walnuts","berry":"Blueberries","pea":"Green peas, cooked","corn":"Sweet corn, canned"}));
+const singular=t=>t.length>3 ? t.replace(/ies$/,"y").replace(/(tomato|potato|mango)es$/,"$1").replace(/([^s])s$/,"$1") : t;
+const words=q=>q.toLowerCase().split(/[\s,()]+/).filter(Boolean);
+function tokens(q){ return words(q).map(t=>{ const one=singular(t);
+  return [...new Set([t,one,...(ALIAS[t]||[]),...(ALIAS[one]||[])])]; }); }
+/* 0: every word matches a whole word and the name begins with one. 1: whole words. 2: only beginnings of words. null: no match. */
+function matchRank(name, toks){
+  const n=" "+name.toLowerCase().replace(/[(),/]/g," ").replace(/\s+/g," ")+" "; let whole=true, first=false;
+  for(const alts of toks){
+    const hit=alts.find(t=>n.includes(" "+t+" ")||n.includes(" "+t+"s ")||n.includes(" "+t+"es ")) || (whole=false, alts.find(t=>n.includes(" "+t)));
+    if(!hit) return null;
+    if(alts.some(t=>n.startsWith(" "+t+" ")||n.startsWith(" "+t+"s "))) first=true;
+  }
+  return whole ? (first?0:1) : 2;
+}
+function searchLib(q){
+  q=q.trim(); if(q.length<2) return [];
+  const toks=tokens(q), out=[], seen=new Set(), usual=USUAL.get(words(q).map(singular).join(" "));
+  /* Yours first when the name is just what you typed ("milk" finds the milk you logged, not milk chocolate), then the usual meaning, then the best match */
+  const add=(src,name,text,o)=>{ const k=name.toLowerCase(); if(seen.has(k)) return; const m=matchRank(text,toks); if(m==null) return; seen.add(k);
+    const mine=src<2 && m===0 && words(name.split(/,|\d/)[0]).length===toks.length;
+    out.push({name, rank:(mine?-1:name===usual?-.5:m)*10+src, ...o}); };
+  Object.values(state.recipes).forEach(r=>add(0,r.name,r.name,{kind:"recipe", id:r.id, sub:`Recipe · 1 serving ≈ ${fmt(portionG(r))} g`, kcal:recipePer100(r).kcal, portion:portionG(r)}));
+  Object.values(state.foods).forEach(f=>add(0,f.name,f.name+" "+(f.brand||""),{kind:"food", id:f.id, sub:`My foods${f.brand?" · "+f.brand:""}`, kcal:f.per100.kcal, portion:num(f.portion)}));
+  Object.values(state.days).sort((a,b)=>b.date.localeCompare(a.date)).forEach(d=>(d.meals||[]).forEach(m=>(m.items||[]).forEach(it=>{
+    if(it.name && it.per100) add(1,it.name,it.name,{kind:"hist", sub:`Earlier · ${fmt(it.grams)} g`, kcal:it.per100.kcal, item:it}); })));
+  STD_ALL.forEach(f=>add(2,f.name,f.name+" "+f.alt,{kind:"std", sub:"Standard value · check the package", kcal:f.per100.kcal, item:{name:f.name, grams:100, per100:clone(f.per100), src:"std"}}));
+  BLS.forEach(f=>add(3,f.name,f.lc,{kind:"std", sub:"Food table (BLS)", kcal:f.per100.kcal, item:{name:f.name, grams:100, per100:f.per100, src:"bls"}}));
+  return out.sort((a,b)=>a.rank-b.rank || a.name.length-b.name.length).slice(0,12);
+}
+/* "2 eggs, 100 g bread and 2 dl milk": amount, unit and food, one per comma or line. Nothing is guessed by AI. */
+const WORDNUM={a:1,an:1,one:1,two:2,three:3,four:4,half:.5,"half a":.5,"½":.5,"¼":.25,"¾":.75};
+const UNITS={g:"g",gram:"g",grams:"g",gr:"g",kg:"kg",oz:"oz",ml:"ml",cl:"cl",dl:"dl",l:"l",liter:"l",liters:"l",tbsp:"tbsp",tablespoon:"tbsp",tablespoons:"tbsp",tsp:"tsp",teaspoon:"tsp",teaspoons:"tsp",cup:"cup",cups:"cup",glass:"glass",glasses:"glass",slice:"slice",slices:"slice",piece:"pc",pieces:"pc",pcs:"pc",pc:"pc",x:"pc",serving:"pc",servings:"pc",portion:"pc",portions:"pc"};
+const ML={ml:1,cl:10,dl:100,l:1000,tbsp:15,tsp:5,cup:240,glass:200};
+/* Typical edible weight of one, and grams per ml. Shown as "about" in the app. */
+const PIECE=[[/^eggs?\b(?! (nog|pate|liqueur|noodle|white|yolk|salad))/,55],[/\bsweet potato/,130],[/\bpotato(es)?\b(?!.*(chip|fries|salad|mash))/,95],[/\bbanana/,110],[/^apples?\b(?! (juice|pie|cake|sauce|puree))/,150],[/^oranges?\b(?! juice)/,130],[/^pears?\b/,160],[/^peach/,130],[/^kiwi/,70],[/^tomato(es)?\b(?! (pasta|sauce|paste|soup|juice))/,120],[/^carrots?\b/,60],[/\bbell pepper|^sweet pepper/,120],[/^onions?\b/,110],[/^cucumber/,300],[/^avocado/,140],[/^chicken breast/,150],[/^salmon/,125],[/\bcrispbread/,12],[/\bcroissant/,60],[/^hamburger/,110],[/\btortilla\b(?! chip)/,60]];
+const SLICE=[[/crispbread/,12],[/bread|toast/,35],[/pizza/,110],[/cheese|gouda|cheddar/,15],[/ham|salami|sausage|turkey|bacon/,12],[/cake/,80]];
+const DENSITY=[[/oil/,.9],[/butter(?!milk)/,.95],[/peanut butter/,1.07],[/milk|kefir/,1.03],[/\brice\b.*(cooked|boiled)/,.8],[/pasta|macaroni|spaghetti/,.6],[/oats?\b|oat flakes|muesli|granola/,.35],[/flour/,.6],[/sugar/,.85],[/honey|syrup/,1.4],[/potato/,.95],[/berries|berry/,.6],[/salad|lettuce|spinach/,.2],[/protein.*powder/,.4]];
+const lookup=(tbl,name)=>{ const n=name.toLowerCase(); return (tbl.find(([re])=>re.test(n))||[])[1]; };
+function parseAmount(seg){
+  seg=seg.trim().replace(/\s+/g," "); const N="\\d+\\/\\d+|\\d+(?:[.,]\\d+)?\\s*½?|[½¼¾]|half an?|half|an?|one|two|three|four", U=Object.keys(UNITS).sort((a,b)=>b.length-a.length).join("|");
+  const val=x=>{ x=x.trim().toLowerCase().replace(/^half an?$/,"half"); if(WORDNUM[x]) return WORDNUM[x]; if(x.includes("/")){ const [a,b]=x.split("/"); return +b?+a/+b:0; } return num(x)+(x.includes("½")?.5:0); };
+  let m=seg.match(new RegExp(`^(${N})(?:\\s*(${U})\\b\\.?(?:\\s+of\\b)?)?\\s+(\\S.*)$`,"i")) || seg.match(new RegExp(`^(${N})(${U})\\s+(\\S.*)$`,"i"));
+  if(m && /^(an?|one|two|three|four|half.*)$/i.test(m[1]) && !m[3].trim()) m=null;
+  if(m) return {q:val(m[1]), u:UNITS[(m[2]||"").toLowerCase()]||"", name:m[3].trim()};
+  m=seg.match(new RegExp(`^(.*\\D)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${U})$`,"i"));
+  if(m) return {q:val(m[2]), u:UNITS[m[3].toLowerCase()], name:m[1].trim()};
+  return {q:0, u:"", name:seg};
+}
+/* grams, and whether they come from a typical weight rather than from what was typed */
+function gramsFor(a, x){
+  if(!a.q) return null;
+  if(a.u==="g") return {g:a.q}; if(a.u==="kg") return {g:a.q*1000}; if(a.u==="oz") return {g:a.q*28.35};
+  if(ML[a.u]) return {g:a.q*(a.u==="glass" && /wine/i.test(x.name)?150:ML[a.u])*(lookup(DENSITY,x.name)||1), about:true};
+  if(a.u==="slice") return {g:a.q*(lookup(SLICE,x.name)||30), about:true};
+  if(x.portion) return {g:a.q*x.portion};
+  const pc=lookup(PIECE,x.name); if(pc && a.q<=20) return {g:a.q*pc, about:true};
+  return a.q>=20 ? {g:a.q} : {g:a.q*100, about:true};
+}
+function parseFoods(q){
+  const segs=q.split(/,(?!\d)|[\n;]|\s\+\s|\s+(?:and|&)\s+(?=\d|an?\s|half\b|one\b|two\b)/i).map(x=>x.trim()).filter(Boolean).map(t=>({t, a:parseAmount(t)}));
+  return segs.slice(0,30);
+}
+const withGrams=(x,a)=>{ const g=gramsFor(a,x); return g&&g.g>0 ? {...x, grams:Math.max(1,Math.round(Math.min(g.g,5000))), about:g.about} : x; };
+function libResultsHTML(q, act){
+  const segs=parseFoods(q);
+  if(segs.length>1 && segs.some(x=>x.a.q)){
+    const rows=segs.map(x=>{ const hit=searchLib(x.a.name)[0]; return {t:x.t, x:hit&&withGrams(hit,x.a)}; }), ok=rows.filter(r=>r.x);
+    window.__libRes=ok.map(r=>r.x);
+    return `<div class="card stack"><div class="parsed">${rows.map(r=>{ if(!r.x) return `<div><span>${esc(r.t)}<small style="color:var(--warn)">No match. Search for it on its own, or enter the values yourself.</small></span></div>`;
+        const it=itemFromResult(r.x); return `<div><span>${esc(it.name)}<small>${esc(r.t)}</small></span><span class="num small">${r.x.about?"about ":""}${fmt(it.grams)} g<small>${fmt(itemTot(it).kcal)} kcal</small></span></div>`; }).join("")}</div>
+      ${ok.length?`<button class="btn pri" data-act="addAll">Add ${plural(ok.length,"food")}</button>`:""}</div>`;
+  }
+  const a=segs.length===1?segs[0].a:{q:0,name:q}, r=searchLib(a.q?a.name:q).map(x=>withGrams(x,a));
+  window.__libRes=r;
+  if(!r.length) return q.trim().length>=2?`<p class="small dim">No matches. ${STANDALONE?"Save the food":"Photograph the label"} under My foods or enter the values yourself.</p>`:"";
+  return `<div class="results">${r.map((x,i)=>`<button data-act="${act}" data-i="${i}"><span><span style="display:block">${esc(x.name)}</span><small class="dim">${esc(x.sub)}</small></span><span class="num small muted" style="text-align:right;flex:none">${x.grams?`${x.about?"about ":""}${fmt(x.grams)} g<br>${fmt(x.kcal*x.grams/100)} kcal`:`${fmt(x.kcal)} kcal<br>per 100 g`}</span></button>`).join("")}</div>`;
+}
+function refreshResults(){ const a=$("#libQ"), b=$("#ingQ"); if(a) $("#libRes").innerHTML=libResultsHTML(a.value,"addLib"); if(b) $("#ingRes").innerHTML=libResultsHTML(b.value,"addIngLib"); }
 function suggToItem(x){
   const g = x.src==="recipe" && x.portion ? Math.max(x.portion*0.5, x.grams) : x.grams;
   return {name:x.name, grams:Math.round(g), per100:clone(x.per100), src:x.src, ref:x.id};
 }
-function itemFromResult(x){
+function itemFromResult(x){ const it=itemOf(x); if(x.grams) it.grams=x.grams; return it; }
+function itemOf(x){
   if(x.kind==="recipe"){ const r=state.recipes[x.id]; return {name:r.name, grams:Math.round(portionG(r)), per100:recipePer100(r), src:"recipe", ref:r.id}; }
   if(x.kind==="food"){ const f=state.foods[x.id]; return {name:f.name, grams:f.portion||100, per100:clone(f.per100), src:"food", ref:f.id}; }
-  if(x.kind==="std") return {...clone(x.item), src:"std"};
+  if(x.kind==="std") return {...clone(x.item), grams:lookup(PIECE,x.name)||100};   /* one apple or banana rather than 100 g */
   return {...clone(x.item), src:"hist"};
 }
 async function analyzeMeal(){
@@ -1775,6 +1964,7 @@ function persistMeal(meal, dateKey){ const day=getDay(dateKey); const i=day.meal
 function lastSets(name, excludeId){ const h=exHistory(name, excludeId); return h[h.length-1]||null; }
 function repTarget(reps){ const m=String(reps||"").match(/\d+/g); return m? +m[m.length-1] : ""; }
 function newWorkout(tpl){
+  const d=getDraft(); if(d){ if(!confirm(`${d.name||"Your last workout"} isn't saved yet. Throw it away and start a new one?`)) return; local("workout",null); }
   const w={id:uid(), date:state.date<=todayKey()?todayKey():state.date, name:tpl?.name||"", type:tpl?.type||"strength", minutes:tpl?.minutes||60, rpe:"", distance:"", note:"", exercises:[], tplId:tpl?.id||null};
   if(tpl) w.exercises=(tpl.exercises||[]).filter(e=>(e.name||"").trim()).map(e=>{
     const L=lastSets(e.name), n=Math.max(1,num(e.sets)||3);
@@ -1810,7 +2000,7 @@ function sheetWorkout(){
   }
   h+=`<label class="f">Note<textarea class="in" id="wNote" data-k="S:w.note" placeholder="How did it feel? Sleep, energy…">${esc(w.note)}</textarea></label>
    <button class="btn pri block" data-act="saveWorkout">Save workout</button>
-   <div class="grid2"><button class="btn" data-act="saveTpl">Save as program</button>${S.mode==="edit"?`<button class="btn danger" data-act="delWorkout">Delete</button>`:`<button class="btn ghost" data-act="close">Cancel</button>`}</div></div>`;
+   <div class="grid2"><button class="btn" data-act="saveTpl">Save as program</button>${S.mode==="edit"?`<button class="btn danger" data-act="delWorkout">Delete</button>`:`<button class="btn ghost" data-act="dropWorkout">Cancel</button>`}</div></div>`;
   return h;
 }
 
@@ -1837,8 +2027,8 @@ function sheetRecipe(){
      <div class="mm">${it.per100?`<span data-live="it" data-root="rec.ingredients" data-i="${i}"></span>`:`<span style="color:var(--warn)">Missing nutrition values</span>`}${it.src?`<span class="tag">${srcTag(it.src)}</span>`:""}
      <button class="x" data-act="toggleP100" data-i="${i}">Values/100 g</button><button class="x" data-act="rmItem" data-root="rec.ingredients" data-i="${i}">Remove</button></div>
      ${S.openP100===i?`<div class="g4" style="grid-column:1/-1">${[["p","Protein"],["c","Carbs"],["f","Fat"],["fi","Fiber"]].map(([k,l])=>`<label>${l}<input class="in num" id="rp${i}${k}" data-k="S:rec.ingredients.${i}.per100.${k}" data-num data-atw="${i}" type="number" inputmode="decimal" value="${it.per100?+(+it.per100[k]).toFixed(1):""}"></label>`).join("")}</div>`:""}</div>`).join(""):`<p class="muted small" style="padding:12px 0">No ingredients yet.</p>`}</div>
-   <div class="row"><input class="in" id="ingName" placeholder="Ingredient" style="flex:2"><input class="in num" id="ingG" type="number" inputmode="decimal" placeholder="g" style="flex:1"><button class="btn" data-act="addIng">Add</button></div>
-   <input class="in" id="ingQ" placeholder="…or search foods and recipes" value="${esc(S.q)}" autocomplete="off"><div id="ingRes"></div>
+   <label class="f">Add ingredients<textarea class="in smart" id="ingQ" rows="1" placeholder="Search, or paste a list: 500 g potatoes, 2 dl milk" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(S.q)}</textarea></label><div id="ingRes">${libResultsHTML(S.q,"addIngLib")}</div>
+   <details class="card"><summary style="cursor:pointer;font-weight:500">Not in the list? Add it yourself</summary><div class="row" style="margin-top:12px"><input class="in" id="ingName" placeholder="Ingredient" aria-label="Ingredient" style="flex:2"><input class="in num" id="ingG" type="number" inputmode="decimal" placeholder="g" aria-label="Grams" style="flex:1"><button class="btn" data-act="addIng">Add</button></div><p class="small dim" style="margin-top:8px">Then fill in its values per 100 g from the package.</p></details>
    ${r.ingredients.some(i=>!i.per100)&&!STANDALONE?(S.busy==="ing"?thinking("Getting nutrition values…"):`<button class="btn" data-act="aiIngredients">Fill in missing nutrition values with AI</button>`):""}
    <div class="card stack"><div class="row between"><b>Per serving</b><span class="small muted num" data-live="recPortion"></span></div><div class="totals" data-live="recTot"></div>
     <p class="small dim" data-live="recWhole"></p></div>
@@ -1890,8 +2080,6 @@ function sheetFood(){
 }
 
 function aiBanner(){
-  if(STANDALONE) return `<div class="warnbox"><b>No photo analysis here.</b>
-   <p style="margin-top:6px">This app runs entirely on your device, with no account and no AI. Log food by searching (standard foods, your recipes, My foods and earlier meals) or enter the values yourself. The portion guide helps you estimate grams.</p></div>`;
   return `<div class="warnbox"><b>AI analysis is off in this view.</b>
    <p style="margin-top:6px">Photo analysis only works when the page runs inside Claude. Open <b>claude.ai</b> in your browser, sign in and open Sourceplate from there (menu → Artifacts) to get the camera and analysis back.</p>
    <p style="margin-top:6px">In the meantime you can log as usual: search the <b>standard foods</b>, your recipes, My foods and earlier meals, or enter the values yourself. The portion guide further down helps you estimate grams.</p></div>`;
@@ -1924,6 +2112,7 @@ function mealGoalHTML(){
 /* ---- live values in sheets ---- */
 function liveUpdate(){
   if(!S) return;
+  saveDraft();
   $$("[data-live='it']").forEach(el=>{ const it=getPath(S, el.dataset.root+"."+el.dataset.i); if(it) el.innerHTML=itemMacroHTML(it); });
   const mt=$("[data-live='mealTot']"); if(mt) mt.innerHTML=totalsHTML(sumItems(S.meal.items));
   const mg=$("[data-live='mealGoal']");
@@ -1948,8 +2137,7 @@ function atwaterFix(i){ const it=S.rec.ingredients[i]; if(it?.per100){ const q=i
 
 document.addEventListener("input", e=>{
   const el=e.target;
-  if(el.id==="libQ"){ S.q=el.value; $("#libRes").innerHTML=libResultsHTML(el.value,"addLib"); return; }
-  if(el.id==="ingQ"){ S.q=el.value; $("#ingRes").innerHTML=libResultsHTML(el.value,"addIngLib"); return; }
+  if(el.id==="libQ"||el.id==="ingQ"){ S.q=el.value; grow(el); refreshResults(); return; }
   if(el.id==="recipeQ"){ state.recipeQ=el.value; const pos=el.selectionStart; render(); const n=$("#recipeQ"); n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} return; }
   if(el.id==="rvG" && S?.kind==="recipeView"){ S.grams=num(el.value); const r=state.recipes[S.id]; const t=itemTot({grams:S.grams, per100:recipePer100(r)}); const tt=el.closest(".card").querySelector(".totals"); if(tt) tt.innerHTML=totalsHTML(t); return; }
   if(!el.dataset.k) return;
@@ -1965,6 +2153,7 @@ document.addEventListener("change", async e=>{
   if(el.dataset.k && (el.tagName==="SELECT") ){ const {obj,path}=bindTarget(el.dataset.k); setPath(obj,path,el.value); if(S && el.closest("#sheet")) renderSheet(); else render(); return; }
   if(el.dataset.rrChange!==undefined && S){ renderSheet(); return; }
   if(el.type!=="file") return;
+  if(el.id==="impBackup"){ const f=el.files?.[0]; el.value=""; if(f) importBackup(await f.text()); return; }
   const file=el.files?.[0]; if(!file||!S) return;
   if(el.id==="mealCam"||el.id==="mealGal") useImage(file,"meal");
   if(el.id==="recCam"||el.id==="recGal") useImage(file,"recipe");
@@ -2010,7 +2199,7 @@ If no nutrition table is readable, set "readable": false.`, {file, signal:S.ctl.
 document.addEventListener("click", async e=>{
   const t=e.target;
   if(state.tab==="home" && !S) state.date=todayKey();   /* Home may have been on screen since before midnight */
-  const r=t.closest("[data-ref]"); if(r){ e.preventDefault(); if(S) closeSheet(); state.tab="more"; state.sub="sources"; render();
+  const r=t.closest("[data-ref]"); if(r){ e.preventDefault(); if(!askClose()) return; state.tab="more"; state.sub="sources"; render();
     requestAnimationFrame(()=>{ const li=document.getElementById("ref-"+r.dataset.ref); if(li){ li.scrollIntoView({behavior:"smooth",block:"center"}); li.classList.add("hl"); } }); return; }
   const tab=t.closest("[data-tab]"); if(tab){ state.tab=tab.dataset.tab; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); return; }
   const go=t.closest("[data-go]"); if(go){ const [tb,sb]=go.dataset.go.split(":"); state.tab=tb; state.sub=sb||null; state.goalDraft=null; render(); scrollTo(0,0); return; }
@@ -2025,7 +2214,7 @@ document.addEventListener("click", async e=>{
   const of=t.closest("[data-open-food]"); if(of){ const f=state.foods[of.dataset.openFood]; if(f) openSheet({kind:"food", mode:"edit", food:clone(f)}); return; }
   const tp=t.closest("[data-tpl]"); if(tp){ newWorkout(state.templates[tp.dataset.tpl]); return; }
   const pg=t.closest("[data-prog]"); if(pg){ const p=state.templates[pg.dataset.prog]; if(p) newProgram(p); return; }
-  const rp=t.closest("[data-repeat]"); if(rp){ const src=recentMeals().find(m=>m.id===rp.dataset.repeat); if(src){ S.meal={...clone(src), id:uid(), type:S.meal.type, time:nowHM()}; renderSheet(); } return; }
+  const rp=t.closest("[data-repeat]"); if(rp){ const src=usualMeals(S.meal.type).find(m=>m.id===rp.dataset.repeat); if(src){ S.meal={...clone(src), id:uid(), type:S.meal.type, time:S.meal.time}; renderSheet(); } return; }
   const st=t.closest("[data-step]"); if(st){ const list=getPath(S, st.dataset.root); const it=list[+st.dataset.i]; it.grams=Math.max(0,num(it.grams)+ +st.dataset.step);
     const inp=st.parentElement.querySelector("input"); inp.value=Math.round(it.grams); liveUpdate(); return; }
   const a=t.closest("[data-act]"); if(!a) return;
@@ -2033,10 +2222,10 @@ document.addEventListener("click", async e=>{
   switch(act){
     case "prevDay": state.date=addDays(state.date,-1); render(); break;
     case "nextDay": if(state.date<todayKey()){ state.date=addDays(state.date,1); render(); } break;
-    case "newMeal": newMeal(); if(a.dataset.type){ S.meal.type=a.dataset.type; renderSheet(); } break;
+    case "newMeal": newMeal(); if(a.dataset.type){ S.meal.type=a.dataset.type; renderSheet(); backToSearch(); } break;
     case "quickAdd": { const x=window.__sugg?.[i]; if(!x) return; const ps=dayPlanState(state.date), ns=nextSlot(ps);
-      newMeal(); S.meal.type=ns?.name||guessType(); S.meal.items.push(suggToItem(x)); S.meal.name=x.name; renderSheet(); break; }
-    case "addSugg": { const x=window.__sugg?.[i]; if(!x) return; S.meal.items.push(suggToItem(x)); if(!S.meal.name) S.meal.name=x.name; renderSheet(); break; }
+      newMeal(); S.meal.type=ns?.name||guessType(); S.meal.items.push(suggToItem(x)); S.snap=sheetJSON(); renderSheet(); break; }
+    case "addSugg": { const x=window.__sugg?.[i]; if(!x) return; S.meal.items.push(suggToItem(x)); renderSheet(); break; }
     case "aiIdea": { const box=$("#aiIdea"); if(!box) return; const ps=dayPlanState(state.date), L=ps.left;
       box.innerHTML=`<p class="small muted" style="margin-top:8px">Thinking…</p>`;
       const lib=[...Object.values(state.recipes).map(r=>r.name), ...Object.values(state.foods).map(f=>f.name)].slice(0,40);
@@ -2047,7 +2236,8 @@ Each suggestion should be an ordinary meal with approximate amounts in grams and
 Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g almonds: about 380 kcal, 35 g protein", "..."]}`, {tier:"quick"});
       box.innerHTML = out?.ideas?.length ? `<div class="stack" style="margin-top:10px">${out.ideas.slice(0,3).map(t=>`<p class="note small">${esc(String(t))}</p>`).join("")}</div>` : `<p class="small dim" style="margin-top:8px">No suggestions right now.</p>`;
       break; }
-    case "close": closeSheet(); break;
+    case "copyDay": { const from=state.days[addDays(state.date,-1)]?.meals||[], d=getDay(state.date); d.meals.push(...clone(from).map(m=>({...m, id:uid()}))); saveDay(state.date,d); toast(`${plural(from.length,"meal")} copied.`); render(); break; }
+    case "close": askClose(); break;
     case "stopAI": S?.ctl?.abort(); break;
     case "moreBack": state.tab="home"; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); break;
     case "saveWQuick": case "saveW": { const inp=$(act==="saveW"?"#wIn":"#wQuick"); const v=num(inp.value); if(!(v>30&&v<300)){ toast("Enter your weight in kg."); return; }
@@ -2065,7 +2255,7 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
     case "saveGoals": { const g=clone(state.goalDraft); if(!calc(g)){ toast("Enter your age, height and weight."); return; }
       if(state.profile && state.profile.goal!==g.goal){ delete g.tdeeOverride; g.manualAdjust=0; }
       if(state.profile && (state.profile.rate!==g.rate || state.profile.bulkMode!==g.bulkMode)) g.manualAdjust=0;
-      g.activities=g.activities.filter(x=>num(x.perWeek)>0&&num(x.minutes)>0); saveProfile(g); state.goalDraft=null; toast("Targets calculated."); render();
+      g.activities=g.activities.filter(x=>num(x.perWeek)>0&&num(x.minutes)>0); saveProfile(g); navigator.storage?.persist?.().catch(()=>{}); state.goalDraft=null; toast("Targets calculated."); render();
       requestAnimationFrame(()=>$(".tiles")?.scrollIntoView({behavior:"smooth",block:"start"})); break; }
     /* meal */
     case "clearImg": if(S.url) URL.revokeObjectURL(S.url); S.file=null; S.url=null; if(S.mode==="new") S.meal.thumb=null; renderSheet(); break;
@@ -2073,37 +2263,32 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
     case "scaleMeal": { const f=+a.dataset.v; S.meal.items.forEach(it=>{ it.grams=Math.max(0,Math.round(num(it.grams)*f));
         if(it.gLo) it.gLo=Math.round(it.gLo*f); if(it.gHi) it.gHi=Math.round(it.gHi*f); }); renderSheet(); break; }
     case "answerQ": { const t=$("#noteIn"); if(t){ t.focus(); t.scrollIntoView({behavior:"smooth",block:"center"}); } break; }
-    case "addLib": { const x=window.__libRes?.[i]; if(!x) return; S.meal.items.push(itemFromResult(x)); if(!S.meal.name) S.meal.name=x.name; S.q=""; renderSheet(); break; }
+    case "addLib": { const x=window.__libRes?.[i]; if(!x) return; S.meal.items.push(itemFromResult(x)); S.q=""; renderSheet(); backToSearch(); break; }
+    case "addAll": { const to=S.kind==="recipe"?S.rec.ingredients:S.meal.items; (window.__libRes||[]).forEach(x=>{ const it=itemFromResult(x); to.push(it); }); S.q=""; renderSheet(); backToSearch(); break; }
     case "rmItem": getPath(S, a.dataset.root).splice(i,1); renderSheet(); break;
     case "addManual": { const P=a.dataset.prefix; const g=num($("#"+P+"G").value)||100; const v={kcal:num($("#"+P+"K").value),p:num($("#"+P+"P").value),c:num($("#"+P+"C").value),f:num($("#"+P+"F").value),fi:num($("#"+P+"Fi").value)};
       if(!v.kcal) v.kcal=atwater(v.p,v.c,v.f,v.fi); if(!v.kcal){ toast("Enter calories or macros."); return; }
       const per100={}; for(const k in v) per100[k]=v[k]/g*100; S.meal.items.push({name:$("#"+P+"Name").value.trim()||"Food", grams:g, per100, src:"manual"}); renderSheet(); break; }
-    case "saveMeal": { if(!S.meal.items.length){ toast("Add at least one item."); return; } S.meal.name=(S.meal.name||"").trim()||S.meal.items[0].name;
+    case "saveMeal": { if(!S.meal.items.length){ toast("Add at least one item."); return; } S.meal.name=(S.meal.name||"").trim()||autoName(S.meal.items)||"Meal";
       persistMeal(S.meal, S.date); toast("Meal saved."); closeSheet(); break; }
     case "dupMeal": { const m={...clone(S.meal), id:uid(), time:nowHM()}; persistMeal(m, todayKey()); state.date=todayKey(); toast("Logged today."); closeSheet(); break; }
     case "delMeal": { if(!confirm("Delete this meal?")) return; const d=getDay(S.date); d.meals=d.meals.filter(x=>x.id!==S.meal.id); saveDay(S.date,d); toast("Deleted."); closeSheet(); break; }
     case "mealToRecipe": { const m=S.meal; const ings=m.items.map(x=>({name:x.name, grams:x.grams, per100:clone(x.per100), src:x.src})); newRecipe({name:m.name||"", portions:1, ingredients:ings, image:null}); break; }
     /* workout */
     case "newWorkout": newWorkout(); break;
+    case "resumeWorkout": { const w=getDraft(); if(w) openSheet({kind:"workout", mode:"new", w, snap:""}); else render(); break; }
+    case "dropWorkout": if((!S || S.snap!==sheetJSON()) && !confirm("Throw away this workout?")) return; if(!S || S.snap!==sheetJSON()) local("workout",null); if(S) closeSheet(); else render(); break;
     case "newProgram": newProgram(); break;
     case "doExport": { if(SAMPLE){ toast("This is sample data. Open your own to back it up."); break; } const data=exportData();
       if(!STANDALONE && window.claude?.use){ const dl=await window.claude.use("downloads").catch(()=>null);
-        if(dl){ try{ await dl.save({filename:`sourceplate-${todayKey()}.json`, data}); toast("Backup saved."); break; }catch(e){} } }
+        if(dl){ try{ await dl.save({filename:`sourceplate-${todayKey()}.json`, data}); toast("Backup saved."); local("backup",todayKey()); break; }catch(e){} } }
       if(STANDALONE){ const url=URL.createObjectURL(new Blob([data],{type:"application/json"}));
-        const a2=document.createElement("a"); a2.href=url; a2.download=`sourceplate-${todayKey()}.json`; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); toast("Backup downloaded."); }
+        const a2=document.createElement("a"); a2.href=url; a2.download=`sourceplate-${todayKey()}.json`; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); toast("Backup downloaded."); local("backup",todayKey()); render(); }
       else { try{ await navigator.clipboard.writeText(data); toast("Copied to clipboard."); }catch(e){ toast("Select the text and copy it."); }
         $("#expBox").innerHTML=`<textarea class="in" style="min-height:120px;margin-top:10px" readonly>${esc(data)}</textarea>`; }
       break; }
-    case "doImport": { if(SAMPLE){ toast("Nothing is saved in the sample. Open your own first."); break; } const raw=$("#impData").value.trim(); if(!raw){ toast("Paste a backup first."); return; }
-      let d; try{ d=JSON.parse(raw); }catch(e){ toast("That isn't a valid backup."); return; }
-      if(d.app!=="tallrik"){ toast("This file isn't from Sourceplate."); return; }
-      if(!confirm("Replace all data in the app with this backup?")) return;
-      state.profile=d.profile||null; state.days=translateSaved("days",d.days); COLS.forEach(c=>state[c]=translateSaved(c,d[c]));
-      lsSave();
-      if(db){ if(state.profile) writeDoc("settings/profile", state.profile);
-        Object.entries(state.days).forEach(([k,v])=>writeDoc("days/"+k, v));
-        COLS.forEach(c=>Object.entries(state[c]).forEach(([id,v])=>writeDoc(c+"/"+id, v))); }
-      state.goalDraft=null; toast("Backup imported."); render(); break; }
+    case "doImport": { const raw=$("#impData").value.trim(); if(!raw){ toast("Paste a backup first."); return; } importBackup(raw); break; }
+    case "laterBackup": local("backupLater", addDays(todayKey(),14)); render(); break;
     case "addPEx": S.prog.exercises.push({name:"",sets:3,reps:"8-12"}); renderSheet(); requestAnimationFrame(()=>$("#pe"+(S.prog.exercises.length-1))?.focus()); break;
     case "rmPEx": S.prog.exercises.splice(i,1); renderSheet(); break;
     case "saveProgram": { const p=S.prog; p.name=(p.name||"").trim(); if(!p.name){ toast("Give the program a name, e.g. Push."); return; }
@@ -2112,6 +2297,8 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
       p.minutes=num(p.minutes)||60; putDoc("templates", clone(p)); refreshExList(); toast(`Program "${p.name}" saved.`); closeSheet(); state.tab="train"; render(); break; }
     case "delProgram": if(!confirm("Delete this program? Logged workouts are not affected.")) return; removeDoc("templates", S.prog.id); toast("Deleted."); closeSheet(); break;
     case "startProgram": { const p=clone(S.prog); closeSheet(); newWorkout(p); break; }
+    case "readProgram": { const ex=parseProgram(S.impText); if(!ex.length){ toast("Write one exercise per line, like Bench press 4x8."); return; }
+      S.prog.exercises=[...S.prog.exercises.filter(e=>(e.name||"").trim()), ...ex]; S.impText=""; renderSheet(); toast(`${plural(ex.length,"exercise")} added.`); break; }
     case "importProgram": { if(!S.impText.trim() && !S.impFile){ toast("Paste the program or choose a photo."); return; }
       S.busy="prog"; S.ctl=new AbortController(); renderSheet();
       const out=await ask(programPrompt(S.impText.trim(), !!S.impFile), {file:S.impFile, signal:S.ctl.signal});
@@ -2128,7 +2315,7 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
     case "rmSet": S.w.exercises[i].sets.splice(+a.dataset.j,1); renderSheet(); break;
     case "saveWorkout": { const w=S.w; if(!num(w.minutes)){ toast("Enter how long the workout was."); return; }
       w.exercises=(w.exercises||[]).filter(x=>x.name.trim()).map(x=>({name:x.name.trim(), target:x.target||null, sets:x.sets.filter(s=>num(s.reps)>0).map(s=>({kg:num(s.kg), reps:num(s.reps)}))}));
-      w.name=w.name.trim()||ACT[w.type]?.l||"Workout"; w.created=w.created||Date.now(); putDoc("workouts", w); toast("Workout saved."); closeSheet(); refreshExList(); break; }
+      w.name=w.name.trim()||ACT[w.type]?.l||"Workout"; w.created=w.created||Date.now(); if(S.mode==="new") local("workout",null); putDoc("workouts", w); toast("Workout saved."); closeSheet(); refreshExList(); break; }
     case "saveTpl": { const w=S.w; const name=(w.name||"").trim()||prompt("Name for the program?")||""; if(!name) return;
       const ex=Object.values(state.templates).find(x=>x.name.toLowerCase()===name.toLowerCase());
       putDoc("templates", {id:ex?.id||uid(), name, type:w.type, minutes:num(w.minutes)||60,
@@ -2150,8 +2337,8 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
       renderSheet(); break; }
     case "addIng": { const n=$("#ingName").value.trim(), g=num($("#ingG").value); if(!n||!g){ toast("Enter an ingredient and its grams."); return; }
       const f=Object.values(state.foods).find(x=>x.name.toLowerCase()===n.toLowerCase());
-      S.rec.ingredients.push(f?{name:f.name, grams:g, per100:clone(f.per100), src:"food"}:{name:n, grams:g, per100:null}); renderSheet(); requestAnimationFrame(()=>$("#ingName")?.focus()); break; }
-    case "addIngLib": { const x=window.__libRes?.[i]; if(!x) return; const it=itemFromResult(x); S.rec.ingredients.push({name:it.name, grams:it.grams, per100:it.per100, src:it.src}); S.q=""; renderSheet(); break; }
+      S.rec.ingredients.push(f?{name:f.name, grams:g, per100:clone(f.per100), src:"food"}:{name:n, grams:g, per100:{kcal:0,p:0,c:0,f:0,fi:0}}); S.openP100=f?null:S.rec.ingredients.length-1; renderSheet(); break; }
+    case "addIngLib": { const x=window.__libRes?.[i]; if(!x) return; const it=itemFromResult(x); S.rec.ingredients.push({name:it.name, grams:it.grams, per100:it.per100, src:it.src}); S.q=""; renderSheet(); backToSearch(); break; }
     case "toggleP100": { S.openP100 = S.openP100===i? null : i; const it=S.rec.ingredients[i]; if(!it.per100) it.per100={kcal:0,p:0,c:0,f:0,fi:0}; renderSheet(); break; }
     case "aiIngredients": { const miss=S.rec.ingredients.map((x,k)=>({x,k})).filter(o=>!o.x.per100); if(!miss.length) return;
       S.busy="ing"; S.ctl=new AbortController(); renderSheet();
@@ -2206,13 +2393,19 @@ function fillSample(){
     state.days[k]={date:k, meals, weight:Math.round((79-i*.13/7+wobble[i%7])*10)/10};
     const wd=(new Date(k+"T12:00:00").getDay()+6)%7, push=wd===0||wd===3, step=Math.floor((27-i)/7)*2.5;
     if(i && state.profile.trainDays[wd]){ const sets=(kg,reps)=>[reps,reps,reps-1].map(r=>({kg, reps:r}));
-      state.workouts["w"+i]={id:"w"+i,date:k,name:push?"Upper body":"Lower body",type:"strength",minutes:60,rpe:"",distance:"",note:"",
+      state.workouts["w"+i]={id:"w"+i,date:k,tplId:push?"upper":"lower",name:push?"Upper body":"Lower body",type:"strength",minutes:60,rpe:"",distance:"",note:"",
         exercises:push?[{name:"Bench press",sets:sets(75+step,8)},{name:"Barbell row",sets:sets(65+step,10)}]:[{name:"Squat",sets:sets(95+step,6)},{name:"Romanian deadlift",sets:sets(85+step,8)}]}; }
   }
+  const prog=(id,name,ex)=>state.templates[id]={id,name,type:"strength",minutes:60,exercises:ex.map(([name,sets,reps])=>({name,sets,reps}))};
+  prog("upper","Upper body",[["Bench press",3,"8"],["Barbell row",3,"10"]]); prog("lower","Lower body",[["Squat",3,"6"],["Romanian deadlift",3,"8"]]);
+  const dish=(id,name,portions,items,instructions)=>state.recipes[id]={id,name,portions,image:null,cookedWeight:"",source:"",instructions,updated:0,ingredients:items.map(([n,g])=>({name:n,grams:g,per100:clone(food(n).per100),src:"std"}))};
+  dish("r1","Lentil and tomato pasta",4,[["Pasta, cooked",1000],["Lentils, cooked",400],["Tomato pasta sauce",500],["Olive oil",20]],"1. Warm the sauce with the lentils.\n2. Stir in the pasta and the oil.");
+  dish("r2","Overnight oats",2,[["Rolled oats, dry",120],["Greek yogurt 2%",300],["Milk 0.5%",200],["Blueberries",150]],"1. Mix everything except the berries.\n2. Leave in the fridge overnight and top with the berries.");
+  state.foods.f1={id:"f1",name:"Protein bar, peanut",brand:"Example brand",portion:55,per100:{kcal:atwater(36,32,13,8),p:36,c:32,f:13,fi:8}};
 }
 if(SAMPLE) fillSample();
 /* An app left open overnight should show the new day when you come back to it. */
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden && !S && state.tab==="home"){ if(state.date!==todayKey()) render(); else safeRender(); } });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ saveDraft(); lsFlush(); } else lsSync(); if(!document.hidden && !S && state.tab==="home"){ if(state.date!==todayKey()) render(); else safeRender(); } });
 render(); renderSync(); refreshExList(); if(!SAMPLE) connect(); checkAI();
 </script>
 
