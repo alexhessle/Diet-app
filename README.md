@@ -19,6 +19,8 @@ Sourceplate works out calories and macros from published formulas. The targets a
   burn from intake and weight change.
 - **Training.** Programs, sets and reps, and progression per exercise.
 - **Sources.** 53 numbered references, listed in the app.
+- **A way in.** The first visit says what the app does. Add `?sample` to the address to look around four weeks of made-up
+  data. Nothing is read from or saved to the browser in that mode.
 
 ## Try it
 
@@ -27,7 +29,7 @@ There is nothing to install or build. Serve the folder and open it in a browser:
 ```bash
 git clone https://github.com/alexhessle/Diet-app.git
 cd Diet-app
-python3 -m http.server 8000   # then open http://localhost:8000
+python3 -m http.server 8000   # then open http://localhost:8000, or http://localhost:8000/?sample
 ```
 
 On a phone it can be added to the home screen, and it keeps working offline after the first visit.
