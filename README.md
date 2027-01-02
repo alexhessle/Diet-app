@@ -3,12 +3,14 @@
 A food and training tracker that shows its working. You enter your body, your everyday activity and how you train, and
 Sourceplate works out calories and macros from published formulas. The targets and advice link to the studies and guidelines behind them.
 
-![Four screens from Sourceplate: today's meals and macros, daily targets, weight trend and training progression](docs/screens.png)
+![Four screens from Sourceplate: Home, the food log, weight trend and training](docs/screens.png)
 
 *Screens show made-up sample data.*
 
 ## What it does
 
+- **Home.** The app opens on one screen for the day: the next step (a meal or today's workout) with a button that starts it,
+  what is left to eat, the day as a checklist, weight, the last seven days and a link to every other page.
 - **Daily targets.** Resting energy by Mifflin–St Jeor, plus activity and training by MET values, adjusted for cutting,
   maintaining or building. Optional calorie cycling between training days and rest days.
 - **Meals.** Search built-in standard foods, your own foods, recipes and earlier meals. The app shows what is left today

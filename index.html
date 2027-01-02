@@ -215,13 +215,6 @@ sup a{color:var(--acc);text-decoration:none;font-size:11px;font-family:var(--mon
 .exrow{display:grid;grid-template-columns:1fr 54px 74px 30px;gap:6px;align-items:center;margin-bottom:6px}
 .exrow input{min-height:40px;padding:8px}
 .exrow .hdr{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
-.menu{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.menu button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;background:var(--s1);border:0;border-bottom:1px solid var(--line);padding:14px 16px;text-align:left;align-items:center}
-.menu button:last-child{border-bottom:0}
-.menu button:hover{background:var(--s2)}
-.menu button span{font-weight:500}
-.menu button small{grid-column:1;color:var(--mu);font-size:13px}
-.menu button svg{grid-row:1/3;grid-column:2;color:var(--dim)}
 
 .rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .rcard{background:var(--s1);border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;min-width:0}
@@ -264,6 +257,41 @@ ol.refs .use{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 .hl{animation:hl 2s ease-out}
 @keyframes hl{from{background:rgba(228,222,210,.14)}to{background:transparent}}
 
+/* Home: what is next, where the day stands, and a way to everything else */
+button.brand{background:none;border:0;padding:0;min-height:44px}
+.hubhead{margin-bottom:16px}
+.next{background:var(--acc);color:var(--accTx);border-radius:var(--r);padding:18px 16px 16px}
+.next h1{font-size:26px;line-height:1.15}
+.next p{margin-top:4px;font-size:14px;color:#4A463E}
+.next .row{margin-top:16px}
+.next .btn{background:var(--accTx);color:var(--tx);border-color:var(--accTx)}
+.next .btn.ghost{background:transparent;color:var(--accTx);border-color:rgba(20,20,20,.35)}
+.next :focus-visible{outline-color:var(--accTx)}
+button.card{display:block;width:100%;text-align:left}
+button.card:hover{background:var(--s2)}
+.daylist{display:flex;flex-direction:column}
+.daylist button{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;min-height:46px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);text-align:left}
+.daylist button:last-child{border-bottom:0}
+.daylist button:hover .nm{text-decoration:underline;text-underline-offset:3px}
+.daylist .mk{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--dim);display:grid;place-items:center}
+.daylist .mk svg{width:12px;height:12px;stroke-width:3}
+.daylist .done .mk{border-color:var(--ok);background:var(--ok);color:var(--accTx)}
+.daylist .now .mk{border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 0 10px var(--acc)}
+.daylist .now .nm{font-weight:600}
+.daylist .num{font-size:13px;color:var(--mu)}
+.spark{display:block;width:100%;height:44px;margin-top:10px;overflow:visible}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.links button{background:var(--s1);border:0;text-align:left;padding:12px 14px;min-height:62px;min-width:0}
+.links button:hover{background:var(--s2)}
+.links button:focus-visible,.daylist button:focus-visible{outline-offset:-2px}
+.links b{display:block;font-weight:500}
+.links small{display:block;font-size:12px;color:var(--mu)}
+@media (min-width:900px){
+  .wrap:has(.hub){max-width:980px}
+  .hub{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+  .hub>div+div h2:first-child{margin-top:0}
+}
+
 /* Motion: a rolled digit is a one-line window over a strip of digits */
 .sheet[inert]{outline:2px solid var(--line);overflow:hidden}
 .dg{display:inline-block;height:1.45em;overflow:hidden;vertical-align:bottom}
@@ -286,7 +314,7 @@ ol.refs .use{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 
 <div class="wrap" id="app">
   <header class="top">
-    <div class="brand"><i></i>Sourceplate</div>
+    <button class="brand" data-tab="home" aria-label="Sourceplate, go to Home"><i></i>Sourceplate</button>
     <div class="sync" id="sync"><b></b><span>Local</span></div>
   </header>
   <div class="warnbox samplebar" id="sampleBar" hidden><span><b>Sample data.</b> Nothing you change here is saved.</span><a class="btn sm" href="?">Use my own</a></div>
@@ -295,11 +323,11 @@ ol.refs .use{display:block;color:var(--mu);font-size:12px;margin-top:2px}
 
 <nav class="tabs" aria-label="Main menu">
   <div class="in">
-    <button data-tab="today" aria-current="page"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Today</button>
-    <button data-tab="train"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Training</button>
+    <button data-tab="home" aria-current="page"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z"/></svg>Home</button>
+    <button data-tab="today"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Food</button>
     <button class="cam" id="camBtn" aria-label="Log meal"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button data-tab="train"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Training</button>
     <button data-tab="recipes"><svg class="ic" viewBox="0 0 24 24"><path d="M5 11h14a7 7 0 0 1-14 0z"/><path d="M9 7c0-1.5 1-2 1-3M13 7c0-1.5 1-2 1-3"/></svg>Recipes</button>
-    <button data-tab="more"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
   </div>
 </nav>
 
@@ -648,7 +676,7 @@ function translateSaved(col, docs){
 
 /* ================= State & storage ================= */
 const COLS = ["workouts","templates","recipes","foods"];
-const state = {profile:null, days:{}, workouts:{}, templates:{}, recipes:{}, foods:{}, date:todayKey(), tab:"today", sub:null, online:false, progEx:null, goalDraft:null, recipeQ:""};
+const state = {profile:null, days:{}, workouts:{}, templates:{}, recipes:{}, foods:{}, date:todayKey(), tab:"home", sub:null, online:false, progEx:null, goalDraft:null, recipeQ:""};
 /* The app was called Tallrik before. The storage key and the "app" tag in backups keep the old name so existing data still loads. */
 const LS="tallrik.v2";
 let db=null, S=null;
@@ -833,12 +861,12 @@ function dayPlanState(k){
   const doneSlots=slots.filter(sl=>sl.got.kcal>=sl.kcal*0.4).length;
   return {D, plan:slots, got, left, doneSlots, k};
 }
+const SLOT_HOUR={"Breakfast":9,"Lunch":13,"Snack":16,"Pre-workout":17,"Post-workout":19,"Dinner":20};
 function nextSlot(ps){
   const h=new Date().getHours();
-  const order={"Breakfast":9,"Lunch":13,"Snack":16,"Pre-workout":17,"Post-workout":19,"Dinner":20};
   const open=ps.plan.filter(sl=>sl.got.kcal < sl.kcal*0.4);
   if(!open.length) return null;
-  return open.find(sl=>(order[sl.name]||12)>=h) || open[open.length-1];
+  return open.find(sl=>(SLOT_HOUR[sl.name]||12)>=h) || open[open.length-1];
 }
 /* What do you need to eat to close the gap? Deterministic, works without AI. */
 /* Condiments, drinks and pure fats are never suggested as something to eat */
@@ -1108,10 +1136,13 @@ function mealRange(items){
 
 /* ================= Rendering: main views ================= */
 function render(){
-  $$("nav.tabs [data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===state.tab?"page":"false"));
+  if(state.tab==="more" && !state.sub) state.tab="home";
+  if(state.tab==="home") state.date=todayKey();      /* Home is always about today, so what you log from it lands on today */
+  const cur=state.tab==="more"?"home":state.tab;     /* goals, weight, sources and the rest open from Home */
+  $$("nav.tabs [data-tab]").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===cur?"page":"false"));
   const v=$("#view");
-  const views={today:viewToday, train:viewTrain, recipes:viewRecipes, more:viewMore};
-  v.innerHTML=(views[state.tab]||viewToday)();
+  const views={home:viewHome, today:viewToday, train:viewTrain, recipes:viewRecipes, more:viewMore};
+  v.innerHTML=(views[state.tab]||viewHome)();
   if(v.querySelector(".ring") && !S) animateToday();
 }
 
@@ -1119,12 +1150,12 @@ function render(){
 /* Every animation shows where something went or what changed. All are skipped when the user prefers reduced motion. */
 const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 const EASE="cubic-bezier(.2,.8,.2,1)";
-let shown=null, landing=0; /* what the Today view last showed; how long the numbers wait for a closing sheet */
+let shown=null, landing=0; /* what Home or Food last showed; how long the numbers wait for a closing sheet */
 function animateToday(){
   const nums=$$("[data-roll]"), bars=$$("#view .sum .bar i"), arc=$(".ring [data-arc]"), tick=$(".ring .tick path");
-  const now={date:state.date, nums:nums.map(n=>n.textContent), kcal:nums.map(n=>+n.dataset.roll), bars:bars.map(b=>b.style.width), arc:arc.getAttribute("stroke-dashoffset"), tick:!!tick};
+  const now={tab:state.tab, date:state.date, nums:nums.map(n=>n.textContent), kcal:nums.map(n=>+n.dataset.roll), bars:bars.map(b=>b.style.width), arc:arc.getAttribute("stroke-dashoffset"), tick:!!tick};
   const was=shown, delay=landing; shown=now; landing=0;
-  if(!was || was.date!==now.date || calm()) return;
+  if(!was || was.tab!==now.tab || was.date!==now.date || calm()) return;
   const opt={duration:650, delay, easing:EASE, fill:"backwards"};
   nums.forEach((n,i)=>{ if(was.nums[i]!==undefined && was.nums[i]!==now.nums[i]) rollNumber(n, was.nums[i], now.nums[i], now.kcal[i]>was.kcal[i], opt); });
   bars.forEach((b,i)=>{ if(was.bars[i]!==now.bars[i]) b.animate([{width:was.bars[i]},{width:now.bars[i]}], opt); });
@@ -1179,11 +1210,84 @@ function viewWelcome(){
   <ul><li><b>No account.</b> What you enter stays in this browser.</li><li><b>It adjusts to you.</b> After two weeks of weigh-ins and logged meals, it estimates what you actually burn.</li><li><b>${REFS.length} references.</b> All listed in the app.</li></ul>
   <p class="small muted">Not a substitute for a dietitian or a doctor. If you have a medical condition, are pregnant, are under 18 or have had an eating disorder, talk to a health professional before you start counting.</p></div>`;
 }
-function viewToday(){
-  if(STANDALONE && !state.profile && !Object.keys(state.days).length && COLS.every(c=>!Object.keys(state[c]).length)) return viewWelcome();
-  const k=state.date, day=state.days[k], tot=dayTot(day), T=dayTarget(k);
+function ringHTML(tot,T){
   const goal=T?.kcal||0, left=goal-tot.kcal, C=2*Math.PI*56, pct=goal?Math.min(1,tot.kcal/goal):0;
   const hit=T && Math.abs(left)<=80 && T.protein-tot.p<=8;
+  return `<div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" stroke="var(--s3)" stroke-width="9" fill="none"/>
+    <circle data-arc cx="66" cy="66" r="56" stroke="${hit?"var(--ok)":left<0?"var(--warn)":"var(--acc)"}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg>
+    ${hit?`<svg class="ic tick" viewBox="0 0 24 24" role="img" aria-label="Today's target is met"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" stroke-dasharray="1"/></svg>`:""}
+    <div class="in"><span class="big num" data-roll="${goal?Math.abs(left):tot.kcal}">${goal?fmt(Math.abs(left)):fmt(tot.kcal)}</span><small>${goal?(left>=0?"kcal left":"kcal over"):"kcal"}</small></div></div>`;
+}
+/* Home: one place for the whole day. Food and workouts share one list, and the first open row becomes the next step. */
+const isEmpty = () => !state.profile && !Object.keys(state.days).length && COLS.every(c=>!Object.keys(state[c]).length);
+/* The program you have gone longest without doing, so a split rotates by itself. */
+function nextProgram(){
+  const last=t=>Object.values(state.workouts).filter(w=>w.tplId===t.id || w.name===t.name).reduce((a,w)=>w.date>a?w.date:a,"");
+  return Object.values(state.templates).sort((a,b)=>last(a).localeCompare(last(b)))[0]||null;
+}
+function homeDay(T){
+  const k=todayKey(), meals=state.days[k]?.meals||[], ps=dayPlanState(k), wks=Object.values(state.workouts).filter(w=>w.date===k);
+  const slots=ps?ps.plan:[];
+  const extra=[...new Set(meals.map(m=>m.type))].filter(t=>!slots.some(s=>s.name===t));
+  const rows=[...slots, ...extra.map(name=>({name, kcal:0, got:sumItems(meals.filter(m=>m.type===name).flatMap(m=>m.items||[]))}))].map(s=>{
+    const mine=meals.filter(m=>m.type===s.name), done=!s.kcal || s.got.kcal>=s.kcal*0.4;
+    return {meal:s, name:s.name||"Meal", at:SLOT_HOUR[s.name]||12, done,
+      val: done||s.got.kcal>0 ? `${fmt(s.got.kcal)}${done?"":" of "+fmt(s.kcal)} kcal` : `${fmt(s.kcal)} kcal`,
+      attr: !done ? `data-act="newMeal" data-type="${esc(s.name)}"` : mine.length===1 ? `data-open-meal="${mine[0].id}"` : `data-go="today"`};
+  });
+  const wAt={morgon:8, lunch:12, kvall:18, varierar:18}[T?.p.trainTime]||18;
+  wks.forEach(w=>rows.push({name:w.name||"Workout", at:wAt, done:true, val:w.minutes?`${fmt(w.minutes)} min`:"", attr:`data-open-workout="${w.id}"`}));
+  if(T?.isTrain && !wks.length){ const t=nextProgram();
+    rows.push({workout:true, tpl:t, name:t?t.name:"Workout", at:wAt, done:false, val:"training day", attr:t?`data-tpl="${t.id}"`:`data-act="newWorkout"`}); }
+  rows.sort((a,b)=>a.at-b.at);
+  const full=ps && ps.left.kcal<=80, open=rows.filter(r=>!r.done && !(full && r.meal)), h=new Date().getHours();
+  return {rows, ps, full, next:open.find(r=>r.at>=h)||open[open.length-1]||null};
+}
+function nextCard(T,day){
+  const card=(title,text,btns)=>`<section class="next" aria-label="Next step"><h1>${title}</h1><p>${text}</p>${btns?`<div class="row wrapf">${btns}</div>`:""}</section>`;
+  if(!T) return card("Set your goals","Enter your body, your days and your training, and get calories and macros with the studies behind them.",`<button class="btn" data-go="more:goals">Set goals</button>`);
+  const {next:n, ps, full}=day, L=ps.left;
+  if(n?.workout) return card(n.tpl?`${esc(n.tpl.name)} is next`:"Your workout is next",
+    n.tpl?`${plural((n.tpl.exercises||[]).length,"exercise")}${n.tpl.exercises.some(e=>lastSets(e.name))?", with your last weights filled in":""}.`:"Today is a training day.",
+    `<button class="btn" ${n.attr}>${n.tpl?`Start ${esc(n.tpl.name)}`:"Log workout"}</button>${Object.keys(state.templates).length>1?`<button class="btn ghost" data-tab="train">Choose another</button>`:""}`);
+  if(n){ const kc=Math.min(n.meal.kcal-n.meal.got.kcal, L.kcal), p=Math.min(n.meal.protein-n.meal.got.p, L.p);
+    return card(`${esc(n.name)} is next`, `Aim for about ${fmt(kc)} kcal${p>=5?` and ${fmt(p)} g protein`:""}.`,
+      `<button class="btn" ${n.attr}>Log ${esc(n.name.toLowerCase())}</button><button class="btn ghost" data-tab="today">See what fits</button>`); }
+  if(L.kcal<-80) return card("You're past today's calories",`${fmt(-L.kcal)} kcal over. One day changes little; your weekly average is what counts.`,`<button class="btn" data-tab="today">Open food log</button>`);
+  if(!full || L.p>8) return card("Your meals are logged",`There is still room for ${L.kcal>80?`${fmt(L.kcal)} kcal`:""}${L.kcal>80&&L.p>8?" and ":""}${L.p>8?`${fmt(L.p)} g protein`:""} today.`,`<button class="btn" data-act="newMeal">Log another meal</button><button class="btn ghost" data-tab="today">See what fits</button>`);
+  return card("You're done for today","Calories and protein are on target.","");
+}
+function sparkline(pts){
+  if(pts.length<2) return "";
+  const v=pts.map(p=>p.v), lo=Math.min(...v), hi=Math.max(...v), span=Math.max(.5,hi-lo), t0=pts[0].k, days=Math.max(1,daysBetween(t0,pts[pts.length-1].k));
+  const d=pts.map((p,i)=>`${i?"L":"M"}${(daysBetween(t0,p.k)/days*300).toFixed(1)} ${(40-(p.v-lo)/span*36).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function weighRow(tw){ return `<div class="row" style="margin-top:10px"><input class="in num" id="wQuick" type="number" inputmode="decimal" step="0.1" placeholder="${tw?"Weighed: "+fmt1(tw)+" kg":"Morning weight, kg"}" aria-label="Today's weight" style="flex:1"><button class="btn" data-act="saveWQuick">${tw?"Change":"Save weight"}</button></div>`; }
+function homeLinks(){
+  const n=c=>Object.keys(state[c]).length, T=calc(state.profile), saved=c=>n(c)?`${fmt(n(c))} saved`:"None yet";
+  const links=[["more:goals","Goals",T?`${fmt(T.kcal)} kcal a day`:"Not set yet"],["more:weight","Weight","Trend and expenditure"],["recipes","Recipes",saved("recipes")],["more:foods","My foods",saved("foods")],
+    ["more:learn","Learn","From the basics up"],["more:sources","Sources",`${REFS.length} references`],["more:backup","Backup","Save or move your data"],["more:about","Privacy and feedback","Where your data is"]];
+  return `<h2>Everything else</h2><div class="links">${links.map(([go,t,d])=>`<button data-go="${go}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>`;
+}
+const DISCLAIMER=`<p class="small dim" style="margin-top:16px">Sourceplate does not replace a dietitian or a doctor. If you have a medical condition, are pregnant, are under 18 or have had an eating disorder, talk to a health professional before you start counting.</p>`;
+function viewHome(){
+  if(STANDALONE && isEmpty()) return viewWelcome()+homeLinks();
+  const k=todayKey(), T=dayTarget(k), tot=dayTot(state.days[k]), day=homeDay(T), ser=weightSeries(), last=ser[ser.length-1], tw=state.days[k]?.weight;
+  const date=new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  let a=nextCard(T,day)+`<h2>Today</h2><button class="card" data-go="today"><span class="sum">${ringHTML(tot,T)}
+    <span class="macros">${macroBar("Calories",tot.kcal,T?.kcal,"var(--acc)","")}${macroBar("Protein",tot.p,T?.protein,"var(--p)")}${macroBar("Carbs",tot.c,T?.carbs,"var(--c)")}${macroBar("Fat",tot.f,T?.fat,"var(--f)")}</span></span></button>`;
+  if(day.rows.length) a+=`<div class="daylist" style="margin-top:8px">${day.rows.map(r=>`<button class="${r.done?"done":r===day.next?"now":""}" ${r.attr}><span class="mk">${r.done?`<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`:""}</span><span class="nm">${esc(r.name)}</span><span class="num">${r.val}</span></button>`).join("")}</div>`;
+  let b=`<h2>Weight</h2>`;
+  if(last) b+=`<button class="card" data-go="more:weight"><span class="row between"><span class="muted">7-day trend</span><b class="num" style="font-size:20px;font-weight:500">${fmt1(trendAt(ser,last.k))} kg</b></span>${sparkline(ser.filter(x=>x.k>=addDays(k,-27)).map(x=>({k:x.k,v:trendAt(ser,x.k)})))}</button>`;
+  b+=weighRow(tw);
+  const WS=weekStatus();
+  if(WS?.logged) b+=`<h2>Last 7 days</h2><div class="daylist">${WS.rows.map((r,i)=>`<button data-go="${["today","today","train","more:weight"][i]}"><span style="width:10px;height:10px;border-radius:50%;justify-self:center;background:${r.ok?"var(--ok)":r.warn?"var(--dim)":"var(--warn)"}"></span><span class="nm">${esc(r.l)}</span><span class="num">${esc(r.v)}</span></button>`).join("")}</div>`;
+  return `<p class="muted hubhead">${date}${T?`. ${T.isTrain?"Training day":"Rest day"}.`:""}</p><div class="hub"><div>${a}</div><div>${b}${homeLinks()}${DISCLAIMER}</div></div>`;
+}
+function viewToday(){
+  const k=state.date, day=state.days[k], tot=dayTot(day), T=dayTarget(k);
+  const goal=T?.kcal||0, left=goal-tot.kcal;
   const meals=(day?.meals||[]).slice().sort((a,b)=>(a.time||"").localeCompare(b.time||""));
   const wks=Object.values(state.workouts).filter(w=>w.date===k);
   let h=`<div class="datenav"><button class="iconbtn" data-act="prevDay" aria-label="Previous day">${IC.back}</button>
@@ -1192,13 +1296,10 @@ function viewToday(){
   if(state.ai==="off" && !STANDALONE) h+=`<div class="warnbox" style="margin-top:14px"><b>AI analysis is off in this view.</b> Open claude.ai and start Sourceplate from there (menu → Artifacts) to use photos and analysis. You can still log food: search the standard foods, your recipes and earlier meals.</div>`;
   if(!T) h+=`<div class="card stack" style="margin-top:16px"><p><b>Set your goals first.</b></p><p class="muted small">Enter your body, your everyday activity and how you train, and the app works out calories and macros from published research.</p><button class="btn pri" data-go="more:goals">Set goals</button></div>`;
   h+=`<div class="card" style="margin-top:16px"><div class="sum">
-    <div class="ring"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" stroke="var(--s3)" stroke-width="9" fill="none"/>
-    <circle data-arc cx="66" cy="66" r="56" stroke="${hit?"var(--ok)":left<0?"var(--warn)":"var(--acc)"}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg>
-    ${hit?`<svg class="ic tick" viewBox="0 0 24 24" role="img" aria-label="Today's target is met"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" stroke-dasharray="1"/></svg>`:""}
-    <div class="in"><span class="big num" data-roll="${goal?Math.abs(left):tot.kcal}">${goal?fmt(Math.abs(left)):fmt(tot.kcal)}</span><small>${goal?(left>=0?"kcal left":"kcal over"):"kcal"}</small></div></div>
+    ${ringHTML(tot,T)}
     <div class="macros">${macroBar("Calories",tot.kcal,goal,"var(--acc)","")}${macroBar("Protein",tot.p,T?.protein,"var(--p)")}${macroBar("Carbs",tot.c,T?.carbs,"var(--c)")}${macroBar("Fat",tot.f,T?.fat,"var(--f)")}${macroBar("Fiber",tot.fi,T?.fiber,"var(--fi)")}</div></div>
     ${T?`<p class="hint">${T.protein-tot.p>5?`${fmt(T.protein-tot.p)} g protein left. Aim for ~${T.perMeal} g per meal ${ref(10)}.`:"You've hit your protein target for the day."}${T.cycled?` Your weekly average is ${fmt(T.weekKcal)} kcal.`:""}</p>`:""}</div>`;
-  if(k===todayKey()){ const tw=day?.weight; h+=`<div class="row" style="margin-top:10px"><input class="in num" id="wQuick" type="number" inputmode="decimal" step="0.1" placeholder="${tw?"Weighed: "+fmt1(tw)+" kg":"Morning weight, kg"}" aria-label="Today's weight" style="flex:1"><button class="btn" data-act="saveWQuick">${tw?"Change":"Save weight"}</button></div>`; }
+  if(k===todayKey()){ h+=weighRow(day?.weight); }
   if(T){ const ps=dayPlanState(k), ns=nextSlot(ps), L=ps.left, gt=gapText(L);
     const ok = L.kcal<=80 && L.p<=8;
     h+=`<div class="card stack" style="margin-top:12px">
@@ -1226,12 +1327,6 @@ function viewToday(){
   if(wks.length){ h+=`<h2>Training</h2><div class="stack">${wks.map(workoutRow).join("")}</div>`;
     if(T) h+=`<p class="small dim" style="margin-top:8px">The energy you burn in training is already part of your daily target, as a weekly average ${T.useLogged?"(from logged workouts)":"(from your weekly schedule)"}.</p>`; }
   if(day?.weight && k!==todayKey()) h+=`<p class="small dim" style="margin-top:14px">Weight: <span class="num">${fmt1(day.weight)}</span> kg</p>`;
-  const WS=weekStatus();
-  if(WS){ const good=WS.rows.filter(r=>r.ok).length;
-    h+=`<h2>Last 7 days</h2><div class="card stack">
-      <div class="row between"><b>${good}/4 on track</b><span class="small dim">updated daily</span></div>
-      ${WS.rows.map(r=>`<div class="row between small"><span class="muted"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:${r.ok?"var(--ok)":r.warn?"var(--dim)":"var(--warn)"}"></span>${esc(r.l)}</span><span class="num">${esc(r.v)}</span></div>`).join("")}
-      <p class="small dim">A green dot means you are doing what actually builds your body: the right amount of food, enough protein, workouts done and weight moving at the right pace.</p></div>`; }
   return h;
 }
 
@@ -1308,15 +1403,10 @@ function viewRecipes(){
   return h;
 }
 
+/* Pages opened from Home */
 function viewMore(){
-  const sub=state.sub;
-  if(sub){ const back=`<button class="btn ghost sm" data-act="moreBack" style="margin:-6px 0 8px -12px">${IC.back} More</button>`;
-    const f={weight:viewWeight, goals:viewGoals, foods:viewFoods, learn:viewLearn, sources:viewSources, backup:viewBackup, about:viewAbout}[sub];
-    return back + (f?f():""); }
-  const items=[["goals","Goals","Calories and macros based on your body, daily life and training"],["backup","Backup","Save or move all your data"],["weight","Weight and expenditure","Your trend and measured energy expenditure"],
-    ["foods","My foods",STANDALONE?"Save exact values from nutrition labels":"Photograph nutrition labels and save exact values"],["learn","Learn","From the basics to the nervous system, with sources"],["sources","Sources","Every scientific reference"],["about","Privacy and feedback","Where your data is, who made the app and how to suggest a change"]];
-  return `<h1>More</h1><div class="menu" style="margin-top:16px">${items.map(([k,t,d])=>`<button data-go="more:${k}"><span>${t}</span><small>${d}</small>${IC.fwd}</button>`).join("")}</div>
-  <h2>About the app</h2><div class="card prose"><p>The app does not replace a dietitian or a doctor. If you have a medical condition, are pregnant, are under 18 or have had an eating disorder, talk to a health professional before you start counting.</p></div>`;
+  const f={weight:viewWeight, goals:viewGoals, foods:viewFoods, learn:viewLearn, sources:viewSources, backup:viewBackup, about:viewAbout}[state.sub];
+  return `<button class="btn ghost sm" data-act="moreBack" style="margin:-6px 0 8px -12px">${IC.back} Home</button>`+(f?f():"");
 }
 
 const FEEDBACK="https://github.com/alexhessle/Diet-app/issues/new?title=Feedback:%20";
@@ -1475,7 +1565,7 @@ function viewGoals(){
     }
     { const plan=mealPlan(DT);
       h+=`<h2>Meal plan: ${DT.isTrain?"training day":"rest day"}</h2><div class="card"><dl class="kv">${plan.map(sl=>`<dt>${esc(sl.name)}</dt><dd class="num">${fmt(sl.kcal)} kcal · P ${sl.protein} C ${sl.carbs} F ${sl.fat}</dd>`).join("")}</dl>
-      <p class="small dim" style="margin-top:10px">The plan also appears under Today, where you can see how much of each meal you have eaten. ${P.goal==="bulk"?"When bulking, keep fat moderate and put the extra carbs around your workout. It shows less on your waist and more in the gym.":""}</p></div>`; }
+      <p class="small dim" style="margin-top:10px">The plan also appears under Food, where you can see how much of each meal you have eaten. ${P.goal==="bulk"?"When bulking, keep fat moderate and put the extra carbs around your workout. It shows less on your waist and more in the gym.":""}</p></div>`; }
     if(T.floored) h+=`<div class="warnbox" style="margin-top:12px">This deficit would take you below your resting expenditure (BMR), so the app stops at ${fmt(T.kcal)} kcal. Choose a slower pace, since losing weight quickly costs muscle ${ref(6)}.</div>`;
     if(T.carbsPerKg<3) h+=`<div class="warnbox" style="margin-top:12px">Your carbs end up below 3 g/kg. You may feel it during high-volume training ${ref(12)}, so place them around your workouts.</div>`;
     if(!T.bf && T.bmi>30) h+=`<div class="warnbox" style="margin-top:12px">At a high BMI, g/kg of body weight overestimates how much protein you need. Enter your body fat for a more precise target.</div>`;
@@ -1942,7 +2032,7 @@ document.addEventListener("click", async e=>{
   switch(act){
     case "prevDay": state.date=addDays(state.date,-1); render(); break;
     case "nextDay": if(state.date<todayKey()){ state.date=addDays(state.date,1); render(); } break;
-    case "newMeal": newMeal(); break;
+    case "newMeal": newMeal(); if(a.dataset.type){ S.meal.type=a.dataset.type; renderSheet(); } break;
     case "quickAdd": { const x=window.__sugg?.[i]; if(!x) return; const ps=dayPlanState(state.date), ns=nextSlot(ps);
       newMeal(); S.meal.type=ns?.name||guessType(); S.meal.items.push(suggToItem(x)); S.meal.name=x.name; renderSheet(); break; }
     case "addSugg": { const x=window.__sugg?.[i]; if(!x) return; S.meal.items.push(suggToItem(x)); if(!S.meal.name) S.meal.name=x.name; renderSheet(); break; }
@@ -1958,7 +2048,7 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
       break; }
     case "close": closeSheet(); break;
     case "stopAI": S?.ctl?.abort(); break;
-    case "moreBack": state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); break;
+    case "moreBack": state.tab="home"; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); break;
     case "saveWQuick": case "saveW": { const inp=$(act==="saveW"?"#wIn":"#wQuick"); const v=num(inp.value); if(!(v>30&&v<300)){ toast("Enter your weight in kg."); return; }
       const k=todayKey(), d=getDay(k); d.weight=Math.round(v*10)/10; saveDay(k,d); toast("Weight saved."); inp.blur(); render(); break; }
     case "saveWaist": { const inp=$("#waistIn"); const v=num(inp.value); if(!(v>40&&v<200)){ toast("Enter your waist in cm."); return; }
@@ -2120,6 +2210,8 @@ function fillSample(){
   }
 }
 if(SAMPLE) fillSample();
+/* An app left open overnight should show the new day when you come back to it. */
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && !S && state.tab==="home") safeRender(); });
 render(); renderSync(); refreshExList(); if(!SAMPLE) connect(); checkAI();
 </script>
 
