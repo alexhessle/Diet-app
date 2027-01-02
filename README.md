@@ -24,7 +24,10 @@ Sourceplate works out calories and macros from published formulas. The targets a
 
 ## Try it
 
-There is nothing to install or build. Serve the folder and open it in a browser:
+Open it at [sourceplate.netlify.app](https://sourceplate.netlify.app), or go straight to
+[four weeks of sample data](https://sourceplate.netlify.app/?sample).
+
+To run it locally there is nothing to install or build. Serve the folder and open it in a browser:
 
 ```bash
 git clone https://github.com/alexhessle/Diet-app.git
