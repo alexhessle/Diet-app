@@ -862,11 +862,10 @@ function dayPlanState(k){
   return {D, plan:slots, got, left, doneSlots, k};
 }
 const SLOT_HOUR={"Breakfast":9,"Lunch":13,"Snack":16,"Pre-workout":17,"Post-workout":19,"Dinner":20};
+/* The next planned thing from this hour on. Late in the day it is the last one still open, but not a meal more than four hours past. */
+function upNext(open){ const h=new Date().getHours(); return open.find(x=>x.at>=h) || open.filter(x=>x.workout || h-x.at<=4).pop() || null; }
 function nextSlot(ps){
-  const h=new Date().getHours();
-  const open=ps.plan.filter(sl=>sl.got.kcal < sl.kcal*0.4);
-  if(!open.length) return null;
-  return open.find(sl=>(SLOT_HOUR[sl.name]||12)>=h) || open[open.length-1];
+  return upNext(ps.plan.filter(sl=>sl.got.kcal < sl.kcal*0.4).map(sl=>({...sl, at:SLOT_HOUR[sl.name]})));
 }
 /* What do you need to eat to close the gap? Deterministic, works without AI. */
 /* Condiments, drinks and pure fats are never suggested as something to eat */
@@ -941,8 +940,8 @@ function weekStatus(){
   const planned=Math.max(1,(normProfile(state.profile).trainDays||[]).filter(Boolean).length);
   const C=checkIn();
   const rows=[
-    {l:"Calories on target", v:`${kcalOk}/${plural(logged.length,"day")}`, ok: logged.length>=4 && kcalOk>=logged.length*0.6, warn: logged.length<4},
-    {l:"Protein target met", v:`${protOk}/${plural(logged.length,"day")}`, ok: logged.length>=4 && protOk>=logged.length*0.7, warn: logged.length<4},
+    {l:"Calories on target", v:logged.length?`${kcalOk}/${plural(logged.length,"day")}`:"no meals logged", ok: logged.length>=4 && kcalOk>=logged.length*0.6, warn: logged.length<4},
+    {l:"Protein target met", v:logged.length?`${protOk}/${plural(logged.length,"day")}`:"no meals logged", ok: logged.length>=4 && protOk>=logged.length*0.7, warn: logged.length<4},
     {l:"Workouts", v:`${sessions} of ${planned} planned`, ok: sessions>=planned-1, warn:false},
     {l:"Weight pace", v: C&&!C.need? `${C.rate>=0?"+":""}${fmtKg(C.rate)} kg/wk` : "not enough data", ok: C&&!C.need&&C.verdict==="ok", warn: !C||C.need},
   ];
@@ -1241,20 +1240,21 @@ function homeDay(T){
     rows.push({workout:true, tpl:t, name:t?t.name:"Workout", at:wAt, done:false, val:"training day", attr:t?`data-tpl="${t.id}"`:`data-act="newWorkout"`}); }
   rows.sort((a,b)=>a.at-b.at);
   const full=ps && ps.left.kcal<=80, open=rows.filter(r=>!r.done && !(full && r.meal)), h=new Date().getHours();
-  return {rows, ps, full, next:open.find(r=>r.at>=h)||open[open.length-1]||null};
+  const late=open.find(r=>r.workout && h>r.at && h-r.at<3);   /* a workout that should be under way or just finished comes before the next meal */
+  return {rows, ps, full, next:late||upNext(open)};
 }
 function nextCard(T,day){
   const card=(title,text,btns)=>`<section class="next" aria-label="Next step"><h1>${title}</h1><p>${text}</p>${btns?`<div class="row wrapf">${btns}</div>`:""}</section>`;
   if(!T) return card("Set your goals","Enter your body, your days and your training, and get calories and macros with the studies behind them.",`<button class="btn" data-go="more:goals">Set goals</button>`);
   const {next:n, ps, full}=day, L=ps.left;
   if(n?.workout) return card(n.tpl?`${esc(n.tpl.name)} is next`:"Your workout is next",
-    n.tpl?`${plural((n.tpl.exercises||[]).length,"exercise")}${n.tpl.exercises.some(e=>lastSets(e.name))?", with your last weights filled in":""}.`:"Today is a training day.",
+    n.tpl?.exercises?.length?`${plural(n.tpl.exercises.length,"exercise")}${n.tpl.exercises.some(e=>lastSets(e.name))?", with your last weights filled in":""}.`:"Today is a training day.",
     `<button class="btn" ${n.attr}>${n.tpl?`Start ${esc(n.tpl.name)}`:"Log workout"}</button>${Object.keys(state.templates).length>1?`<button class="btn ghost" data-tab="train">Choose another</button>`:""}`);
   if(n){ const kc=Math.min(n.meal.kcal-n.meal.got.kcal, L.kcal), p=Math.min(n.meal.protein-n.meal.got.p, L.p);
     return card(`${esc(n.name)} is next`, `Aim for about ${fmt(kc)} kcal${p>=5?` and ${fmt(p)} g protein`:""}.`,
       `<button class="btn" ${n.attr}>Log ${esc(n.name.toLowerCase())}</button><button class="btn ghost" data-tab="today">See what fits</button>`); }
   if(L.kcal<-80) return card("You're past today's calories",`${fmt(-L.kcal)} kcal over. One day changes little; your weekly average is what counts.`,`<button class="btn" data-tab="today">Open food log</button>`);
-  if(!full || L.p>8) return card("Your meals are logged",`There is still room for ${L.kcal>80?`${fmt(L.kcal)} kcal`:""}${L.kcal>80&&L.p>8?" and ":""}${L.p>8?`${fmt(L.p)} g protein`:""} today.`,`<button class="btn" data-act="newMeal">Log another meal</button><button class="btn ghost" data-tab="today">See what fits</button>`);
+  if(!full || L.p>8) return card("There is room for more",`You have ${L.kcal>80?`${fmt(L.kcal)} kcal`:""}${L.kcal>80&&L.p>8?" and ":""}${L.p>8?`${fmt(L.p)} g protein`:""} left today.`,`<button class="btn" data-act="newMeal">Log another meal</button><button class="btn ghost" data-tab="today">See what fits</button>`);
   return card("You're done for today","Calories and protein are on target.","");
 }
 function sparkline(pts){
@@ -1277,12 +1277,12 @@ function viewHome(){
   const date=new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
   let a=nextCard(T,day)+`<h2>Today</h2><button class="card" data-go="today"><span class="sum">${ringHTML(tot,T)}
     <span class="macros">${macroBar("Calories",tot.kcal,T?.kcal,"var(--acc)","")}${macroBar("Protein",tot.p,T?.protein,"var(--p)")}${macroBar("Carbs",tot.c,T?.carbs,"var(--c)")}${macroBar("Fat",tot.f,T?.fat,"var(--f)")}</span></span></button>`;
-  if(day.rows.length) a+=`<div class="daylist" style="margin-top:8px">${day.rows.map(r=>`<button class="${r.done?"done":r===day.next?"now":""}" ${r.attr}><span class="mk">${r.done?`<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`:""}</span><span class="nm">${esc(r.name)}</span><span class="num">${r.val}</span></button>`).join("")}</div>`;
+  if(day.rows.length) a+=`<div class="daylist" style="margin-top:8px">${day.rows.map(r=>`<button class="${r.done?"done":r===day.next?"now":""}" ${r===day.next?`aria-current="step"`:""} ${r.attr}><span class="mk">${r.done?`<svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`:""}</span><span class="nm">${esc(r.name)}</span><span class="num">${r.val}</span></button>`).join("")}</div>`;
   let b=`<h2>Weight</h2>`;
-  if(last) b+=`<button class="card" data-go="more:weight"><span class="row between"><span class="muted">7-day trend</span><b class="num" style="font-size:20px;font-weight:500">${fmt1(trendAt(ser,last.k))} kg</b></span>${sparkline(ser.filter(x=>x.k>=addDays(k,-27)).map(x=>({k:x.k,v:trendAt(ser,x.k)})))}</button>`;
+  if(last) b+=`<button class="card" data-go="more:weight"><span class="row between"><span class="muted">${last.k>=addDays(k,-7)?"7-day trend":`Last weighed ${shortDate(last.k)}`}</span><b class="num" style="font-size:20px;font-weight:500">${fmt1(trendAt(ser,last.k))} kg</b></span>${sparkline(ser.filter(x=>x.k>=addDays(k,-27)).map(x=>({k:x.k,v:trendAt(ser,x.k)})))}</button>`;
   b+=weighRow(tw);
   const WS=weekStatus();
-  if(WS?.logged) b+=`<h2>Last 7 days</h2><div class="daylist">${WS.rows.map((r,i)=>`<button data-go="${["today","today","train","more:weight"][i]}"><span style="width:10px;height:10px;border-radius:50%;justify-self:center;background:${r.ok?"var(--ok)":r.warn?"var(--dim)":"var(--warn)"}"></span><span class="nm">${esc(r.l)}</span><span class="num">${esc(r.v)}</span></button>`).join("")}</div>`;
+  if(WS && (Object.keys(state.days).length || Object.keys(state.workouts).length)) b+=`<h2>Last 7 days</h2><div class="daylist">${WS.rows.map((r,i)=>`<button data-go="${["today","today","train","more:weight"][i]}"><span style="width:10px;height:10px;border-radius:50%;justify-self:center;background:${r.ok?"var(--ok)":r.warn?"var(--dim)":"var(--warn)"}" role="img" aria-label="${r.ok?"On track":r.warn?"Not enough data":"Off track"}"></span><span class="nm">${esc(r.l)}</span><span class="num">${esc(r.v)}</span></button>`).join("")}</div>`;
   return `<p class="muted hubhead">${date}${T?`. ${T.isTrain?"Training day":"Rest day"}.`:""}</p><div class="hub"><div>${a}</div><div>${b}${homeLinks()}${DISCLAIMER}</div></div>`;
 }
 function viewToday(){
@@ -1309,7 +1309,7 @@ function viewToday(){
           `<span class="tag" style="color:${v>0?col:"var(--dim)"}">${lbl} ${v>0?fmt(v)+" g left":"done"}</span>`).join("")}
       </div>
       ${ns?`<p class="small muted">Next meal: <b style="color:var(--tx)">${esc(ns.name)}</b>. Aim for <span class="num">${fmt(ns.kcal)} kcal · P ${ns.protein} · C ${ns.carbs} · F ${ns.fat} g</span></p>`
-          :`<p class="small muted">All planned meals are logged.</p>`}
+          :`<p class="small muted">No more meals are planned for today.</p>`}
       ${gt?`<p class="small">Still missing: <b>${esc(gt)}</b></p>${suggestChips(ns?{kcal:Math.max(0,ns.kcal-ns.got.kcal), p:Math.max(0,ns.protein-ns.got.p), c:Math.max(0,ns.carbs-ns.got.c), f:Math.max(0,ns.fat-ns.got.f)}:L,"quickAdd")}
         <p class="small dim">These suggestions fit ${ns?`<b>${esc(ns.name)}</b>`:"what is left today"}. Tap one to start a new meal with it. You can change the amount before saving.</p>`
           :`<p class="small muted">You're on target for both calories and protein. Nice work.</p>`}
@@ -2009,6 +2009,7 @@ If no nutrition table is readable, set "readable": false.`, {file, signal:S.ctl.
 /* ================= Clicks ================= */
 document.addEventListener("click", async e=>{
   const t=e.target;
+  if(state.tab==="home" && !S) state.date=todayKey();   /* Home may have been on screen since before midnight */
   const r=t.closest("[data-ref]"); if(r){ e.preventDefault(); if(S) closeSheet(); state.tab="more"; state.sub="sources"; render();
     requestAnimationFrame(()=>{ const li=document.getElementById("ref-"+r.dataset.ref); if(li){ li.scrollIntoView({behavior:"smooth",block:"center"}); li.classList.add("hl"); } }); return; }
   const tab=t.closest("[data-tab]"); if(tab){ state.tab=tab.dataset.tab; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); return; }
@@ -2211,7 +2212,7 @@ function fillSample(){
 }
 if(SAMPLE) fillSample();
 /* An app left open overnight should show the new day when you come back to it. */
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden && !S && state.tab==="home") safeRender(); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && !S && state.tab==="home"){ if(state.date!==todayKey()) render(); else safeRender(); } });
 render(); renderSync(); refreshExList(); if(!SAMPLE) connect(); checkAI();
 </script>
 
