@@ -453,7 +453,7 @@ const LEVELS = [
    <ul><li><b>Log everything</b>, including drinks, dressing and small bites. Anything you leave out makes your measured expenditure too low.</li>
    <li><b>Weigh what you eat often</b> a few times and save it in My foods or as a recipe.</li>
    <li><b>Copy the nutrition label</b> into My foods once, and you get exact values every time you log it.</li>
-   <li>Write amounts in the note next to the photo ("150 g chicken, 1 tbsp oil").</li></ul>
+   <li>Write amounts when you log ("150 g chicken, 1 tbsp oil"). A kitchen scale helps the first weeks.</li></ul>
    <p>Random errors even out over the week. What matters is that you log the same way every time. Your measured expenditure then corrects for the rest.</p>`},
  ]},
  {n:2, t:"Nutrition in detail", arts:[
@@ -693,17 +693,18 @@ const state = {profile:null, days:{}, workouts:{}, templates:{}, recipes:{}, foo
 /* The app was called Tallrik before. The storage key and the "app" tag in backups keep the old name so existing data still loads. */
 const LS="tallrik.v2";
 /* Small things that belong to this browser and not to the backup: an unfinished workout and when you last made a backup */
-function local(k,v){ if(SAMPLE) return null; try{ if(v===undefined) return localStorage.getItem("sourceplate."+k); if(v===null) localStorage.removeItem("sourceplate."+k); else localStorage.setItem("sourceplate."+k,v); }catch(e){} return null; }
+function local(k,v){ if(SAMPLE) return null; try{ if(v===undefined) return localStorage.getItem("sourceplate."+k); if(v===null) localStorage.removeItem("sourceplate."+k); else localStorage.setItem("sourceplate."+k,v); return true; }catch(e){ return null; } }
 let db=null, S=null;
-let lsT=null, lsRaw=null;
+let lsT=null, lsRaw=null, lsFailed=false;
 function useSaved(s){ if(!s) return; state.profile=s.profile||null; state.days=translateSaved("days",s.days); COLS.forEach(c=>state[c]=translateSaved(c,s[c])); }
-if(!SAMPLE) try{ lsRaw=localStorage.getItem(LS); useSaved(JSON.parse(lsRaw||"null") || JSON.parse(localStorage.getItem("tallrik.v1")||"null")); }catch(e){}
+if(!SAMPLE) try{ lsRaw=localStorage.getItem(LS); useSaved(JSON.parse(lsRaw||"null") || JSON.parse(localStorage.getItem("tallrik.v1")||"null")); }
+catch(e){ if(lsRaw && local("damaged",lsRaw)) setTimeout(()=>toast("Some of your saved data could not be read. An untouched copy is kept in this browser. Write to us under Privacy and feedback.")); }
 function lsSave(){ if(SAMPLE) return; clearTimeout(lsT); lsT=setTimeout(lsFlush,300); }
 function lsFlush(){ if(!lsT) return; clearTimeout(lsT); lsT=null;
   const raw=JSON.stringify({profile:state.profile, days:state.days, ...Object.fromEntries(COLS.map(c=>[c,state[c]]))});
-  try{ localStorage.setItem(LS, raw); lsRaw=raw; }catch(e){ if(!db) toast("Not saved. This browser's storage is full or blocked. Download a backup under Backup before you close the app."); } }
+  try{ localStorage.setItem(LS, raw); lsRaw=raw; lsFailed=false; }catch(e){ lsFailed=true; if(!db) toast("Not saved. This browser's storage is full or blocked. Download a backup under Backup before you close the app."); } }
 /* Another tab saved something: show it here too, so this tab doesn't overwrite it later */
-function lsSync(){ if(SAMPLE || db || lsT) return; let raw=null; try{ raw=localStorage.getItem(LS); }catch(e){} if(!raw || raw===lsRaw) return;
+function lsSync(){ if(SAMPLE || db || lsT || lsFailed) return; let raw=null; try{ raw=localStorage.getItem(LS); }catch(e){} if(!raw || raw===lsRaw) return;
   try{ useSaved(JSON.parse(raw)); lsRaw=raw; if(!S) safeRender(); }catch(e){} }
 addEventListener("storage", lsSync);
 addEventListener("pagehide", ()=>{ saveDraft(); lsFlush(); });
@@ -1089,7 +1090,7 @@ const STD_FOODS = [
  ["Broccoli, cooked",3,4,0.4,3],["Cauliflower",2,3,0.3,2],["Carrot",0.8,7,0.2,2.8,"carrots"],["Tomato",0.9,3,0.2,1.2,"tomatoes"],
  ["Cucumber",0.7,2,0.1,0.7],["Bell pepper",1,6,0.3,2,"peppers capsicum"],["Onion",1.1,8,0.1,1.7,"onions"],["Spinach",2.9,1,0.4,2.2],
  ["Mixed salad",1.4,2,0.2,1.3,"lettuce greens"],["Sweet corn, canned",3,15,1,3,"sweetcorn tinned maize"],["Green peas, cooked",5,11,0.4,5],["Avocado",2,2,15,7],
- ["Apple",0.3,12,0.2,2.4],["Banana",1.1,20,0.3,2.6],["Orange",0.9,9,0.1,2.4],["Blueberries",0.7,6,0.3,3.6],["Strawberries",0.7,6,0.3,2],
+ ["Apple",0.3,12,0.2,2.4],["Grapes",0.7,17,0.2,0.9],["Bagel",10.5,50,1.6,2.3],["Cinnamon bun",7,50,13,2,"cinnamon roll"],["Protein bar",33,35,10,8],["Bacon, pan-fried",35,1,35,0],["Banana",1.1,20,0.3,2.6],["Orange",0.9,9,0.1,2.4],["Blueberries",0.7,6,0.3,3.6],["Strawberries",0.7,6,0.3,2],
  ["Olive oil",0,0,100,0],["Canola oil",0,0,100,0,"rapeseed"],["Butter",0.6,0.6,82,0],["Mayonnaise",1,2,75,0,"mayo"],
  ["Almonds",21,9,50,12],["Peanut butter",25,12,50,6],["Walnuts",15,7,65,7],["Hummus",8,14,10,6],
  ["Ketchup",1,25,0.1,0.8],["Tomato pasta sauce",1.6,7,2,1.5,"marinara"],["Soy sauce",8,5,0,0],["French fries, oven-baked",3,30,5,3,"chips"],
@@ -1157,7 +1158,7 @@ function mealRange(items){
 /* ================= Rendering: main views ================= */
 /* Redrawing replaces the buttons, so put the keyboard focus back on the same one, or on the heading if it is gone */
 const spotOf=a=>[a.tagName, a.id, JSON.stringify(a.dataset), a.parentElement?.dataset.segk||""].join("|");
-function refocus(root, spot){ const el=$$("button,input,select,textarea,a",root).find(x=>spotOf(x)===spot) || root.querySelector("h1"); if(!el) return;
+function refocus(root, spot){ const el=$$("button,input,select,textarea,a",root).find(x=>!x.disabled && spotOf(x)===spot) || root.querySelector("h1"); if(!el) return;
   if(el.tagName==="H1") el.tabIndex=-1; el.focus({preventScroll:true}); }
 function redraw(root, html){ const a=document.activeElement, spot=a && root.contains(a) ? spotOf(a) : null; root.innerHTML=html; if(spot) refocus(root, spot); }
 /* The phone's back button closes the sheet first and then goes Home, before it leaves the app */
@@ -1170,7 +1171,7 @@ function syncHistory(){ if(!STANDALONE || goingBack) return; const have=sp()-bas
 addEventListener("popstate",()=>{ if(!STANDALONE) return;
   if(goingBack){ clearTimeout(goingBack); goingBack=0; }
   else if(sp()<base){ base=sp(); history.go(-base-1); return; }
-  else if(sp()-base<layers()){ if(S) askClose(); else { state.tab="home"; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); } }
+  else if(sp()-base<layers()){ if(S) askClose(); else { state.tab="home"; state.sub=null; leavePage(); render(); scrollTo(0,0); } }
   syncHistory(); });
 function render(){
   if(state.tab==="more" && !state.sub) state.tab="home";
@@ -1312,7 +1313,7 @@ function homeLinks(){
 }
 const DISCLAIMER=`<p class="small dim" style="margin-top:16px">Sourceplate does not replace a dietitian or a doctor. If you have a medical condition, are pregnant, are under 18 or have had an eating disorder, talk to a health professional before you start counting.</p>`;
 function viewHome(){
-  if(STANDALONE && isEmpty()) return viewWelcome()+homeLinks();
+  if(STANDALONE && isEmpty() && !getDraft()) return viewWelcome()+homeLinks();
   const k=todayKey(), T=dayTarget(k), tot=dayTot(state.days[k]), day=homeDay(T), ser=weightSeries(), last=ser[ser.length-1], tw=state.days[k]?.weight;
   const date=new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
   let a=nextCard(T,day)+`<h2>Today</h2><button class="card" data-go="today"><span class="sum">${ringHTML(tot,T)}
@@ -1693,6 +1694,14 @@ function importBackup(raw){
   const map=x=>x==null || (typeof x==="object" && !Array.isArray(x) && Object.values(x).every(v=>v && typeof v==="object"));
   if(d?.app!=="tallrik"){ toast("This file isn't from Sourceplate."); return; }
   if(![d.days,...COLS.map(c=>d[c])].every(map)){ toast("This backup is damaged, so nothing was changed."); return; }
+  const obj=x=>x && typeof x==="object" && !Array.isArray(x), list=(x,ok)=>x==null || (Array.isArray(x) && x.every(ok)), txt=x=>x==null || typeof x==="string", date=x=>/^\d{4}-\d\d-\d\d$/.test(x);
+  const item=i=>obj(i) && txt(i.name) && (i.per100==null || obj(i.per100)), all=(m,ok)=>Object.entries(m||{}).every(([k,v])=>ok(v,k));
+  const good=all(d.days,(v,k)=>date(k) && (v.date=k) && txt(v.lang) && list(v.meals,m=>obj(m) && m.id && txt(m.name) && txt(m.type) && list(m.items,item)))
+    && all(d.workouts,w=>w.id && date(w.date) && txt(w.name) && list(w.exercises,e=>obj(e) && typeof e.name==="string" && list(e.sets,obj)))
+    && all(d.templates,t=>t.id && typeof t.name==="string" && list(t.exercises,e=>obj(e) && txt(e.name)))
+    && all(d.recipes,x=>x.id && typeof x.name==="string" && Array.isArray(x.ingredients) && x.ingredients.every(item))
+    && all(d.foods,x=>x.id && typeof x.name==="string" && obj(x.per100)) && (d.profile==null || obj(d.profile));
+  if(!good){ toast("This backup is damaged, so nothing was changed."); return; }
   const n=x=>Object.keys(x||{}).length;
   if(!confirm(`Replace everything in the app with this backup${d.exported?` from ${String(d.exported).slice(0,10)}`:""}? It has ${plural(n(d.days),"day")}, ${plural(n(d.workouts),"workout")} and ${plural(n(d.recipes),"recipe")}.`)) return;
   useSaved(d); lsSave(); if(!db) lsFlush();
@@ -1748,16 +1757,22 @@ function closeSheet(){ S?.ctl?.abort(); if(S?.url) URL.revokeObjectURL(S.url); c
   if(opener){ const o=opener; opener=null; if($("#camBtn") && spotOf($("#camBtn"))===o) $("#camBtn").focus({preventScroll:true}); else refocus($("#view"),o); }
   const to=was && !calm() && sheetTarget(was); if(to) shrinkSheet(to); else $("#sheet").hidden=true; }
 /* Close button, Escape and the back button. A new workout is kept as a draft; anything else you changed is asked about. */
+const unsaved=()=>!!S && !(SAMPLE && S.kind==="workout") && (S.snap!==sheetJSON() && !(S.kind==="meal" && S.mode==="new" && !S.meal.items.length) || parseFoods(S.q||"").some(x=>x.a.q));
+const goalsChanged=()=>!!state.goalDraft && JSON.stringify(state.goalDraft)!==JSON.stringify(normProfile(state.profile));
+function leavePage(){ if(!goalsChanged()) state.goalDraft=null; }      /* goals you have started to fill in are still there when you come back */
+function unadded(){ return !parseFoods(S.q||"").some(x=>x.a.q) || confirm(`"${S.q.trim().slice(0,60)}" is not added. Save without it?`); }
+addEventListener("beforeunload",e=>{ if(!SAMPLE && ((unsaved() && !saveDraft()) || goalsChanged())) e.preventDefault(); });
 function askClose(){
   if(!S) return true;
-  const changed=S.snap!==sheetJSON() && !(S.kind==="meal" && S.mode==="new" && !S.meal.items.length);
-  if(changed && S.kind==="workout" && S.mode==="new" && !SAMPLE){ saveDraft(); toast("Your workout is kept. Finish it from Home or Training."); }
-  else if(changed && !confirm("Close without saving?")) return false;
+  if(unsaved()){
+    if(saveDraft()) toast("Your workout is kept. Finish it from Home or Training.");
+    else if(!confirm("Close without saving?")) return false;
+  }
   closeSheet(); return true;
 }
 /* A workout you have started is kept in the browser until you save it or throw it away */
-function saveDraft(){ if(S?.kind==="workout" && S.mode==="new" && S.snap!==sheetJSON()) local("workout", JSON.stringify(S.w)); }
-function getDraft(){ try{ const w=JSON.parse(local("workout")); return w?.id && Array.isArray(w.exercises) ? w : null; }catch(e){ return null; } }
+function saveDraft(){ return S?.kind==="workout" && S.mode==="new" && !state.workouts[S.w.id] && S.snap!==sheetJSON() && local("workout", JSON.stringify(S.w)); }
+function getDraft(){ try{ const w=JSON.parse(local("workout")); return w?.id && Array.isArray(w.exercises) && !state.workouts[w.id] ? w : null; }catch(e){ return null; } }
 const draftBtns=`<button class="btn" data-act="resumeWorkout">Continue</button><button class="btn ghost" data-act="dropWorkout">Throw away</button>`;
 const finePointer=()=>matchMedia("(pointer:fine)").matches;
 function backToSearch(){ if(finePointer()) $("#libQ,#ingQ")?.focus({preventScroll:true}); }
@@ -1770,7 +1785,7 @@ const sheetHead = t => `<div class="row between" style="margin-bottom:16px"><h1 
 function renderSheet(){
   if(!S) return;
   const f={meal:sheetMeal, workout:sheetWorkout, recipe:sheetRecipe, recipeView:sheetRecipeView, food:sheetFood, program:sheetProgram}[S.kind];
-  if(S.kind==="meal"||S.kind==="recipe") loadFoods();
+  found.clear(); if(S.kind==="meal"||S.kind==="recipe") loadFoods();
   redraw($("#sheetBody"), f()); $$("textarea.smart",$("#sheetBody")).forEach(grow); liveUpdate();
 }
 const thinking = t => `<div class="thinking"><div class="spin"></div><div><b>${t}</b><p class="small muted">Usually takes 10–60 seconds.</p></div><button class="btn sm" data-act="stopAI" style="margin-left:auto">Cancel</button></div>`;
@@ -1843,14 +1858,14 @@ let BLS=[], blsLoad=null;
 function loadFoods(){
   if(!STANDALONE || blsLoad) return;
   blsLoad=fetch("foods.json").then(r=>{ if(!r.ok) throw 0; return r.json(); })
-    .then(a=>{ BLS=a.map(([name,p,c,f,fi,al])=>({name, lc:name.toLowerCase(), per100:{kcal:atwater(p,c,f,fi,al),p,c,f,fi}})); refreshResults(); })
-    .catch(()=>{ blsLoad=null; });      /* offline before it was saved: the built-in foods still work, and the next meal tries again */
+    .then(a=>{ found.clear(); BLS=a.map(([name,p,c,f,fi,al])=>({name, lc:name.toLowerCase(), per100:{kcal:atwater(p,c,f,fi,al),p,c,f,fi}})); refreshResults(); })
+    .catch(()=>{ blsLoad=null; refreshResults(); });      /* offline before it was saved: the built-in foods still work, and the next meal tries again */
 }
 /* Other words for the same thing, so a search finds the name the tables use */
-const ALIAS={yoghurt:["yogurt"],prawn:["shrimp"],minced:["ground"],mince:["ground","minced"],ground:["minced"],wholemeal:["whole-grain"],wholegrain:["whole-grain","wholemeal"],zucchini:["courgette"],eggplant:["aubergine"],arugula:["rocket"],oatmeal:["porridge","oats"],coke:["cola"],soda:["lemonade"],fries:["french fries"],soy:["soya"],cilantro:["coriander"],garbanzo:["chickpeas"],kvarg:["quark"],beet:["beetroot"],nutella:["nut nougat"]};
+const ALIAS={yoghurt:["yogurt"],prawn:["shrimp"],minced:["ground"],mince:["ground","minced"],ground:["minced"],wholemeal:["whole-grain"],wholegrain:["whole-grain","wholemeal"],zucchini:["courgette"],eggplant:["aubergine"],arugula:["rocket"],oatmeal:["porridge","oats"],coke:["cola"],soda:["lemonade"],fries:["french fries"],soy:["soya"],cilantro:["coriander"],garbanzo:["chickpeas"],dry:["raw","dried"],uncooked:["raw"],cooked:["boiled","fried","grilled"],kvarg:["quark"],beet:["beetroot"],nutella:["nut nougat"]};
 /* What a bare word most likely means in the big table */
-const USUAL=new Map(Object.entries({"beer":"Pale beer","wine":"Red wine dry","white wine":"White wine medium dry","red wine":"Red wine dry","mozzarella":"Mozzarella min. 45 % fat in dry matter","feta":"Feta min. 45 % fat in dry matter","parmesan":"Parmesan cheese min. 30 % fat in dry matter","brie":"Brie cheese min. 50 % fat in dry matter","camembert":"Camembert cheese min. 50 % fat in dry matter","gouda":"Gouda cheese 48 % fat in dry matter","edam":"Edam cheese min. 45 % fat in dry matter","ham":"Parma ham","turkey":"Turkey breast, without skin, grilled","turkey breast":"Turkey breast, without skin, grilled","pork":"Pork chop fried","pork chop":"Pork chop fried","beef":"Beef steak grilled","steak":"Beef steak grilled","meatball":"Meatballs fried","sausage":"Vienna sausage","white bread":"White bread/wheat bread","toast":"Mixed wheat toast","roll":"Wheat roll","baguette":"Wheat baguette","noodles":"Rice noodles boiled","noodle":"Rice noodles boiled","cornflakes":"Cornflakes unsweetened","cornflake":"Cornflakes unsweetened","muesli":"Muesli mix with dried fruit, unsweetened","sugar":"Sugar white (refined sugar)","honey":"Blossom honey","jam":"Jam extra quality","chocolate":"Milk chocolate","cookie":"Chocolate chip cookies","ice cream":"Vanilla ice cream","chip":"Potato chips","crisp":"Potato chips","coffee":"Coffee (infusion)","tea":"Black tea (infusion)","cola":"Cola beverage caffeinated","coke":"Cola beverage caffeinated","water":"Drinking water","lettuce":"Iceberg lettuce raw","mushroom":"Button mushroom raw","pear":"Pear raw","pineapple":"Pineapple raw","raspberry":"Raspberry raw","garlic":"Garlic raw","cabbage":"White cabbage raw","lemon":"Lemon raw","herring":"Herring raw","mackerel":"Mackerel smoked","lasagna":"Lasagna al forno (pasta sheets with Bechamel- and Bolognese sauce, gratinated with cheese)","lasagne":"Lasagna al forno (pasta sheets with Bechamel- and Bolognese sauce, gratinated with cheese)","croissant":"Danish pastry croissant","cashew":"Cashew nut","mustard":"Mustard medium hot","sour cream":"Sour cream min. 20 % fat","cream":"Whipping cream min. 36 % fat","whipping cream":"Whipping cream min. 36 % fat","kefir":"Kefir min. 3.5 % fat","cream cheese":"Cream cheese preparation min. 50 % fat in dry matter","omelette":"Omelette fried","omelet":"Omelette fried","kebab":"Doner kebab, flatbread filled with grilled poultry, salad and sauce","doughnut":"Doughnut (yeast dough) deep-fried","falafel":"Falafel (small chickpea balls) deep-fried","nutella":"Nut nougat cream (spread)","celery":"Stalk celery raw","radish":"Small red radish raw","leek":"Leek raw","popcorn":"Popcorn salty","waffle":"Waffles (cake batter)","fish finger":"Fish fingers (with Alaska pollock) fried","oatmeal":"Porridge unsweetened, with water","porridge":"Porridge unsweetened, with water","whey":"Sweet whey","soup":"Carrot soup","melon":"Honeydew melon raw","bread":"Whole-grain bread","flour":"Wheat flour, Type 405","pancake":"Pancakes unsweetened, with milk 3.5 % fat, fried","oil":"Canola oil","chicken":"Chicken breast, pan-fried","chicken breast":"Chicken breast, pan-fried","ground beef":"Ground beef 10% fat, pan-fried","minced beef":"Ground beef 10% fat, pan-fried","mince":"Ground beef 10% fat, pan-fried","yoghurt":"Greek yogurt 2%","cake":"Marble cake (cake batter)","pepper":"Bell pepper","oat":"Rolled oats, dry","bean":"Black beans, cooked","salad":"Mixed salad","yogurt":"Greek yogurt 2%","minced":"Ground beef 10% fat, pan-fried","ground":"Ground beef 10% fat, pan-fried","burger":"Hamburger (fast food)","pizza":"Pizza margherita","fry":"French fries, oven-baked","nut":"Walnuts","berry":"Blueberries","pea":"Green peas, cooked","corn":"Sweet corn, canned"}));
-const singular=t=>t.length>3 ? t.replace(/ies$/,"y").replace(/(tomato|potato|mango)es$/,"$1").replace(/([^s])s$/,"$1") : t;
+const USUAL=new Map(Object.entries({"beer":"Pale beer","wine":"Red wine dry","white wine":"White wine medium dry","red wine":"Red wine dry","mozzarella":"Mozzarella min. 45 % fat in dry matter","feta":"Feta min. 45 % fat in dry matter","parmesan":"Parmesan cheese min. 30 % fat in dry matter","brie":"Brie cheese min. 50 % fat in dry matter","camembert":"Camembert cheese min. 50 % fat in dry matter","gouda":"Gouda cheese 48 % fat in dry matter","edam":"Edam cheese min. 45 % fat in dry matter","ham":"Parma ham","turkey":"Turkey breast, without skin, grilled","turkey breast":"Turkey breast, without skin, grilled","pork":"Pork chop fried","pork chop":"Pork chop fried","beef":"Beef steak grilled","steak":"Beef steak grilled","meatball":"Meatballs fried","sausage":"Vienna sausage","white bread":"White bread/wheat bread","toast":"Mixed wheat toast","roll":"Wheat roll","baguette":"Wheat baguette","noodles":"Rice noodles boiled","noodle":"Rice noodles boiled","cornflakes":"Cornflakes unsweetened","cornflake":"Cornflakes unsweetened","muesli":"Muesli mix with dried fruit, unsweetened","sugar":"Sugar white (refined sugar)","honey":"Blossom honey","jam":"Jam extra quality","chocolate":"Milk chocolate","mayo":"Mayonnaise","crème fraiche":"Creme fraiche 30 % fat","crème fraîche":"Creme fraiche 30 % fat","muffin":"Blueberry muffins (cake batter)","spinach":"Spinach","uncooked rice":"Rice parboiled, raw","dry rice":"Rice parboiled, raw","raw rice":"Rice parboiled, raw","soda":"Soda, regular","frozen pea":"Green peas, cooked","rice cake":"Puffed rice waffles salted","veggie burger":"Tofu burger vegan","cookie":"Chocolate chip cookies","ice cream":"Vanilla ice cream","chip":"Potato chips","crisp":"Potato chips","coffee":"Coffee (infusion)","tea":"Black tea (infusion)","cola":"Cola beverage caffeinated","coke":"Cola beverage caffeinated","water":"Drinking water","lettuce":"Iceberg lettuce raw","mushroom":"Button mushroom raw","pear":"Pear raw","pineapple":"Pineapple raw","raspberry":"Raspberry raw","garlic":"Garlic raw","cabbage":"White cabbage raw","lemon":"Lemon raw","herring":"Herring raw","mackerel":"Mackerel smoked","lasagna":"Lasagna al forno (pasta sheets with Bechamel- and Bolognese sauce, gratinated with cheese)","lasagne":"Lasagna al forno (pasta sheets with Bechamel- and Bolognese sauce, gratinated with cheese)","croissant":"Danish pastry croissant","cashew":"Cashew nut","mustard":"Mustard medium hot","sour cream":"Sour cream min. 20 % fat","cream":"Whipping cream min. 36 % fat","whipping cream":"Whipping cream min. 36 % fat","kefir":"Kefir min. 3.5 % fat","cream cheese":"Cream cheese preparation min. 50 % fat in dry matter","omelette":"Omelette fried","omelet":"Omelette fried","kebab":"Doner kebab, flatbread filled with grilled poultry, salad and sauce","doughnut":"Doughnut (yeast dough) deep-fried","falafel":"Falafel (small chickpea balls) deep-fried","nutella":"Nut nougat cream (spread)","celery":"Stalk celery raw","radish":"Small red radish raw","leek":"Leek raw","popcorn":"Popcorn salty","waffle":"Waffles (cake batter)","fish finger":"Fish fingers (with Alaska pollock) fried","oatmeal":"Porridge unsweetened, with water","porridge":"Porridge unsweetened, with water","whey":"Sweet whey","soup":"Carrot soup","melon":"Honeydew melon raw","bread":"Whole-grain bread","flour":"Wheat flour, Type 405","pancake":"Pancakes unsweetened, with milk 3.5 % fat, fried","oil":"Canola oil","chicken":"Chicken breast, pan-fried","chicken breast":"Chicken breast, pan-fried","ground beef":"Ground beef 10% fat, pan-fried","minced beef":"Ground beef 10% fat, pan-fried","mince":"Ground beef 10% fat, pan-fried","yoghurt":"Greek yogurt 2%","cake":"Marble cake (cake batter)","pepper":"Bell pepper","oat":"Rolled oats, dry","bean":"Black beans, cooked","salad":"Mixed salad","yogurt":"Greek yogurt 2%","minced":"Ground beef 10% fat, pan-fried","ground":"Ground beef 10% fat, pan-fried","burger":"Hamburger (fast food)","pizza":"Pizza margherita","fry":"French fries, oven-baked","nut":"Walnuts","berry":"Blueberries","pea":"Green peas, cooked","corn":"Sweet corn, canned","soy milk":"Soya drink unsweetened","soya milk":"Soya drink unsweetened","oat milk":"Oat drink unsweetened","almond milk":"Almond drink unsweetened","rice milk":"Rice drink unsweetened","cappuccino":"Cappuccino (infusion) with milk 3.5 % fat","latte":"Latte Macchiato (infusion) with milk 3.5 % fat","whole milk":"Whole milk, 3.5 % fat, ultra-heated","filmjölk":"Soured milk (thick) min. 3.5 % fat","sour milk":"Soured milk (thick) min. 3.5 % fat","egg white":"Chicken egg white, boiled","egg yolk":"Chicken egg yolk, boiled","scrambled egg":"Scrambled eggs fried","fried egg":"Fried egg","raw egg":"Chicken egg raw","raisin":"Raisin/sultana (grape dried)","peanut":"Peanut roasted","cereal":"Cornflakes unsweetened","granola":"Crunchy muesli (granola) sweetened, baked","granola bar":"Muesli bar","coca cola":"Cola beverage caffeinated","coca-cola":"Cola beverage caffeinated","diet coke":"Cola beverage caffeinated, with artificial sweeteners","coke zero":"Cola beverage caffeinated, with artificial sweeteners","minced meat":"Beef/pork, mince mixed, raw","mixed mince":"Beef/pork, mince mixed, raw","spaghetti bolognese":"Egg pasta with Bolognese (minced meat sauce)","pasta bolognese":"Egg pasta with Bolognese (minced meat sauce)","pepperoni pizza":"Pizza salame (with tomato sauce, mozzarellea, salami, olives, peperoni)","salami pizza":"Pizza salame (with tomato sauce, mozzarellea, salami, olives, peperoni)","heavy cream":"Whipping cream min. 36 % fat","whipped cream":"Whipping cream min. 36 % fat","strawberry jam":"Jam extra quality","lingonberry jam":"Jam extra quality","raspberry jam":"Jam extra quality","blueberry jam":"Jam extra quality","dry pasta":"Egg pasta raw","uncooked pasta":"Egg pasta raw","crispbread":"Crispbread","tortilla":"Wheat flour tortilla","wrap":"Wheat flour tortilla","mashed potato":"Potato mash with milk 3.5 % fat","boiled potato":"Potato, boiled","boiled egg":"Egg, boiled","cooked rice":"Rice, cooked","cooked pasta":"Pasta, cooked","syrup":"Fruit syrup","cheddar":"Cheese 28% fat","date":"Date dried","black tea":"Black tea (infusion)","green tea":"Green tea (infusion)","salami":"Salami","meat ball":"Meatballs fried"}));
+const singular=t=>t.length>3 ? t.replace(/(cook|brown|smooth)ies$/,"$1ie").replace(/ies$/,"y").replace(/(tomato|potato|mango)es$/,"$1").replace(/([^s])s$/,"$1") : t;
 const words=q=>q.toLowerCase().split(/[\s,()]+/).filter(Boolean);
 function tokens(q){ return words(q).map(t=>{ const one=singular(t);
   return [...new Set([t,one,...(ALIAS[t]||[]),...(ALIAS[one]||[])])]; }); }
@@ -1864,13 +1879,16 @@ function matchRank(name, toks){
   }
   return whole ? (first?0:1) : 2;
 }
-function searchLib(q){
-  q=q.trim(); if(q.length<2) return [];
-  const toks=tokens(q), out=[], seen=new Set(), usual=USUAL.get(words(q).map(singular).join(" "));
+const found=new Map();      /* answers so far, so a long list does not search everything again at every key press */
+function searchLib(q){ q=q.trim(); if(q.length<2) return []; const k=q.toLowerCase(); if(!found.has(k)) found.set(k,findFoods(k)); return found.get(k); }
+function findFoods(q){
+  const toks=tokens(q), out=[], seen=new Set(), usual=USUAL.get(words(q).map(singular).join(" ")), withs=/ (with|in|and) /.test(q);
   /* Yours first when the name is just what you typed ("milk" finds the milk you logged, not milk chocolate), then the usual meaning, then the best match */
-  const add=(src,name,text,o)=>{ const k=name.toLowerCase(); if(seen.has(k)) return; const m=matchRank(text,toks); if(m==null) return; seen.add(k);
+  const add=(src,name,text,o)=>{ const k=name.toLowerCase(); if(seen.has(k)) return; let m=matchRank(text,toks); if(name===usual) m=0; if(m==null) return; seen.add(k);
+    /* "bread with butter" is not "Rye bread with buttermilk": what comes after "with" only counts if you wrote it */
+    if(src===3 && name!==usual && !withs && m<2 && matchRank(text.split(/ with | filled | in |\(/)[0],toks)==null) m=2;
     const mine=src<2 && m===0 && words(name.split(/,|\d/)[0]).length===toks.length;
-    out.push({name, rank:(mine?-1:name===usual?-.5:m)*10+src, ...o}); };
+    out.push({name, sure:mine||name===usual||m===0, rank:(mine?-1:name===usual?-.5:m)*10+src, ...o}); };
   Object.values(state.recipes).forEach(r=>add(0,r.name,r.name,{kind:"recipe", id:r.id, sub:`Recipe · 1 serving ≈ ${fmt(portionG(r))} g`, kcal:recipePer100(r).kcal, portion:portionG(r)}));
   Object.values(state.foods).forEach(f=>add(0,f.name,f.name+" "+(f.brand||""),{kind:"food", id:f.id, sub:`My foods${f.brand?" · "+f.brand:""}`, kcal:f.per100.kcal, portion:num(f.portion)}));
   Object.values(state.days).sort((a,b)=>b.date.localeCompare(a.date)).forEach(d=>(d.meals||[]).forEach(m=>(m.items||[]).forEach(it=>{
@@ -1880,52 +1898,76 @@ function searchLib(q){
   return out.sort((a,b)=>a.rank-b.rank || a.name.length-b.name.length).slice(0,12);
 }
 /* "2 eggs, 100 g bread and 2 dl milk": amount, unit and food, one per comma or line. Nothing is guessed by AI. */
-const WORDNUM={a:1,an:1,one:1,two:2,three:3,four:4,half:.5,"half a":.5,"½":.5,"¼":.25,"¾":.75};
-const UNITS={g:"g",gram:"g",grams:"g",gr:"g",kg:"kg",oz:"oz",ml:"ml",cl:"cl",dl:"dl",l:"l",liter:"l",liters:"l",tbsp:"tbsp",tablespoon:"tbsp",tablespoons:"tbsp",tsp:"tsp",teaspoon:"tsp",teaspoons:"tsp",cup:"cup",cups:"cup",glass:"glass",glasses:"glass",slice:"slice",slices:"slice",piece:"pc",pieces:"pc",pcs:"pc",pc:"pc",x:"pc",serving:"pc",servings:"pc",portion:"pc",portions:"pc"};
-const ML={ml:1,cl:10,dl:100,l:1000,tbsp:15,tsp:5,cup:240,glass:200};
-/* Typical edible weight of one, and grams per ml. Shown as "about" in the app. */
-const PIECE=[[/^eggs?\b(?! (nog|pate|liqueur|noodle|white|yolk|salad))/,55],[/\bsweet potato/,130],[/\bpotato(es)?\b(?!.*(chip|fries|salad|mash))/,95],[/\bbanana/,110],[/^apples?\b(?! (juice|pie|cake|sauce|puree))/,150],[/^oranges?\b(?! juice)/,130],[/^pears?\b/,160],[/^peach/,130],[/^kiwi/,70],[/^tomato(es)?\b(?! (pasta|sauce|paste|soup|juice))/,120],[/^carrots?\b/,60],[/\bbell pepper|^sweet pepper/,120],[/^onions?\b/,110],[/^cucumber/,300],[/^avocado/,140],[/^chicken breast/,150],[/^salmon/,125],[/\bcrispbread/,12],[/\bcroissant/,60],[/^hamburger/,110],[/\btortilla\b(?! chip)/,60]];
-const SLICE=[[/crispbread/,12],[/bread|toast/,35],[/pizza/,110],[/cheese|gouda|cheddar/,15],[/ham|salami|sausage|turkey|bacon/,12],[/cake/,80]];
-const DENSITY=[[/oil/,.9],[/butter(?!milk)/,.95],[/peanut butter/,1.07],[/milk|kefir/,1.03],[/\brice\b.*(cooked|boiled)/,.8],[/pasta|macaroni|spaghetti/,.6],[/oats?\b|oat flakes|muesli|granola/,.35],[/flour/,.6],[/sugar/,.85],[/honey|syrup/,1.4],[/potato/,.95],[/berries|berry/,.6],[/salad|lettuce|spinach/,.2],[/protein.*powder/,.4]];
+const WORDNUM={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12,half:.5,"a couple of":2,"a dozen":12};
+const UNITS={g:"g",gram:"g",grams:"g",gr:"g",kg:"kg",oz:"oz",ounce:"oz",ounces:"oz",lb:"lb",lbs:"lb",pound:"lb",pounds:"lb",ml:"ml",cl:"cl",dl:"dl",l:"l",liter:"l",liters:"l",litre:"l",litres:"l",tbsp:"tbsp",tablespoon:"tbsp",tablespoons:"tbsp",tsp:"tsp",teaspoon:"tsp",teaspoons:"tsp",cup:"cup",cups:"cup",mug:"cup",glass:"glass",glasses:"glass",pint:"pint",pints:"pint",can:"can",cans:"can",tin:"can",bottle:"bottle",bottles:"bottle",bowl:"bowl",bowls:"bowl",handful:"handful",handfuls:"handful",scoop:"scoop",scoops:"scoop",slice:"slice",slices:"slice",piece:"pc",pieces:"pc",pcs:"pc",pc:"pc",strip:"pc",head:"pc","fl oz":"floz",pinch:"pinch",strips:"pc",clove:"pc",cloves:"pc",x:"pc",serving:"pc",servings:"pc",portion:"pc",portions:"pc"};
+const ML={ml:1,cl:10,dl:100,l:1000,tbsp:15,tsp:5,cup:240,glass:200,pint:473,can:330,bottle:330,bowl:300,floz:30}, G={pinch:.5,g:1,kg:1000,oz:28.35,lb:453.6,handful:30,scoop:30};
+/* Typical edible weight of one, and grams per ml. Shown as "about" in the app. The first match counts. */
+const PIECE=[[/infusion/,240],[/clementine|mandarin/,70],[/burrito/,250],[/toast/,35],[/puffed rice waffle/,8],[/^broccoli/,300],[/egg white/,33],[/egg yolk/,17],[/^(chicken )?eggs?\b(?! (nog|pate|liqueur|noodle|pasta|salad))|(scrambled|fried) eggs?/,55],[/cookie/,20],[/pancake/,50],[/waffle/,75],[/protein bar/,55],[/muesli bar/,30],[/cinnamon bun/,80],[/bagel/,95],[/doughnut/,60],[/croissant/,60],[/crispbread/,12],[/tortilla(?! chip)/,60],[/cake|muffin/,80],[/pizza/,350],[/hot dog/,120],[/burger/,110],[/meatball/,20],[/fish finger/,28],[/falafel/,20],[/sushi/,30],[/bacon/,10],[/sausage|frankfurter/,60],[/\broll\b/,50],[/chicken breast/,150],[/chicken thigh/,90],[/^(salmon|cod)/,125],[/pork chop/,130],
+  [/sweet potato/,130],[/potato/,95],[/garlic/,3],[/button mushroom/,15],[/radish/,10],[/carrot/,60],[/bell pepper|sweet pepper/,120],[/^onion/,110],[/cucumber/,300],[/tomato/,120],[/avocado/,140],[/banana/,110],[/pineapple/,900],[/^apple/,150],[/^orange/,130],[/^lemon/,60],[/^pear\b/,160],[/^peach/,130],[/^mango/,200],[/^kiwi/,70],[/^date/,8],[/strawberr/,12],[/raspberr/,4],[/blueberr/,1.5],[/^grapes/,5],[/almond/,1.2],[/cashew/,1.6],[/walnut/,4],[/hazelnut/,1.4],[/^peanut/,.9]];
+const NOTPIECE=/juice|nectar|sauce|jam|ketchup|\boil\b|butter|drink|soup|milk|puree|mash|pie|compote|powder|salad|chips|fries|syrup|jelly|yogurt|quark|ice cream|spread|liqueur/;
+const SLICE=[[/crispbread/,12],[/bread|toast|baguette/,35],[/pizza/,110],[/cheese|gouda|edam|cheddar|brie/,15],[/bacon/,10],[/ham\b|salami|sausage|turkey/,12],[/cake/,80],[/tomato|cucumber/,8],[/apple|orange|lemon/,15]];
+/* How much people usually put on or in something, when no amount is given */
+const DAB=[[/peanut butter|nougat cream/,15],[/butter(?!milk)/,10],[/syrup|honey|\bjam\b|ketchup|mayonnaise|sauce|dressing|mustard/,15],[/cream cheese|cheese|hummus/,30],[/sugar/,5],[/\boil\b/,10]];
+const DENSITY=[[/drink|beverage|infusion|beer|wine|juice/,1],[/\boil\b/,.9],[/peanut butter/,1.07],[/butter(?!milk)/,.95],[/milk|kefir|yogurt|quark/,1.03],[/\brice\b.*(cooked|boiled)/,.8],[/cornflake/,.12],[/oats?\b(?! drink)|oat flakes|muesli|granola/,.35],[/pasta|macaroni|spaghetti/,.6],[/flour/,.6],[/sugar/,.85],[/honey|syrup/,1.4],[/potato/,.95],[/berries|berry(?! juice)/,.6],[/salad(?! dressing)|lettuce|spinach/,.2],[/protein.*powder/,.4],[/almond|walnut|cashew|peanut|hazelnut/,.6]];
 const lookup=(tbl,name)=>{ const n=name.toLowerCase(); return (tbl.find(([re])=>re.test(n))||[])[1]; };
-function parseAmount(seg){
-  seg=seg.trim().replace(/\s+/g," "); const N="\\d+\\/\\d+|\\d+(?:[.,]\\d+)?\\s*½?|[½¼¾]|half an?|half|an?|one|two|three|four", U=Object.keys(UNITS).sort((a,b)=>b.length-a.length).join("|");
-  const val=x=>{ x=x.trim().toLowerCase().replace(/^half an?$/,"half"); if(WORDNUM[x]) return WORDNUM[x]; if(x.includes("/")){ const [a,b]=x.split("/"); return +b?+a/+b:0; } return num(x)+(x.includes("½")?.5:0); };
-  let m=seg.match(new RegExp(`^(${N})(?:\\s*(${U})\\b\\.?(?:\\s+of\\b)?)?\\s+(\\S.*)$`,"i")) || seg.match(new RegExp(`^(${N})(${U})\\s+(\\S.*)$`,"i"));
-  if(m && /^(an?|one|two|three|four|half.*)$/i.test(m[1]) && !m[3].trim()) m=null;
-  if(m) return {q:val(m[1]), u:UNITS[(m[2]||"").toLowerCase()]||"", name:m[3].trim()};
-  m=seg.match(new RegExp(`^(.*\\D)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${U})$`,"i"));
-  if(m) return {q:val(m[2]), u:UNITS[m[3].toLowerCase()], name:m[1].trim()};
-  return {q:0, u:"", name:seg};
+const pieceOf=name=>NOTPIECE.test(name.toLowerCase()) ? 0 : lookup(PIECE,name)||0;
+const AMOUNT=(()=>{ const n=`\\d+\\/\\d+|\\d+(?:\\.\\d+)?|${Object.keys(WORDNUM).sort((a,b)=>b.length-a.length).join("|")}`, u=Object.keys(UNITS).sort((a,b)=>b.length-a.length).join("|");
+  return {front:new RegExp(`^(${n})(?:\\s*(${u})\\b\\.?(?:\\s+of\\b)?)?\\s+(\\S.*)$`,"i"), back:new RegExp(`^(.*[^\\d\\s(])\\s*\\(?\\b(\\d+(?:\\.\\d+)?)\\s*(${u})\\)?$`,"i")}; })();
+/* The different ways to write a number, made into one: 1½, 1 1/2, 1,5, 1,000, 2-3 and 2 x 100 g */
+function plainNumbers(t){
+  return t.replace(/\b(\d{1,3}),(\d{3})(?!\d)/g,"$1$2").replace(/(\d),(\d)/g,"$1.$2")
+    .replace(/(\d+)?\s*([½¼¾])/g,(_,a,f)=>String((+a||0)+{"½":.5,"¼":.25,"¾":.75}[f])).replace(/\b(\d+)\s+([1-9])\/([1-9])\b/g,(_,a,b,c)=>String(+a+b/c))
+    .replace(/\b(half an?|a half)\b/gi,"half").replace(/\b(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)(?=\s*[a-z])/gi,(_,a,b)=>String((+a + +b)/2))
+    .replace(/\b(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)(?=\s*[a-z])/gi,(_,a,b)=>String(a*b));
 }
-/* grams, and whether they come from a typical weight rather than from what was typed */
+function parseAmount(t){
+  const val=x=>{ x=x.toLowerCase(); const [a,b]=x.split("/"); return WORDNUM[x] || (b ? +b&&a/b : num(x)); }; let size=1;
+  const food=x=>x.trim().replace(/^(small|medium|large|big)\s+(?=\S)/i,(_,w)=>{ size={small:.75,medium:1}[w.toLowerCase()]||1.25; return ""; });
+  let m=t.match(AMOUNT.front); if(m){ const b=m[3].match(AMOUNT.back); if(b) return {q:val(b[2]), u:UNITS[b[3].toLowerCase()], name:food(b[1]), size};   /* 1 chicken breast 150 g */
+    const name=food(m[3]); return {q:val(m[1]), u:UNITS[(m[2]||"").toLowerCase()]||"", name, size}; }
+  m=t.match(AMOUNT.back); if(m) return {q:val(m[2]), u:UNITS[m[3].toLowerCase()], name:food(m[1]), size};
+  return {q:0, u:"", name:t, size};
+}
+/* grams; about: a typical weight, not something you typed; guess: nothing to go by, so the app asks you to check */
 function gramsFor(a, x){
-  if(!a.q) return null;
-  if(a.u==="g") return {g:a.q}; if(a.u==="kg") return {g:a.q*1000}; if(a.u==="oz") return {g:a.q*28.35};
-  if(ML[a.u]) return {g:a.q*(a.u==="glass" && /wine/i.test(x.name)?150:ML[a.u])*(lookup(DENSITY,x.name)||1), about:true};
-  if(a.u==="slice") return {g:a.q*(lookup(SLICE,x.name)||30), about:true};
+  const n=x.name.toLowerCase(), pc=pieceOf(n);
+  if(!a.q){ const d=lookup(DAB,n); return d||pc ? {g:d||pc, about:true} : x.portion||x.item?.grams!==100&&x.item?.grams ? {g:x.portion||x.item.grams} : {g:100, guess:true}; }
+  if(a.u==="bowl" && /flakes|muesli|granola|cereal/.test(n)) return {g:a.q*40, about:true};
+  if(a.u==="can" && !/beverage|beer|soda|drink|cider|juice/.test(n)) return {g:a.q*(/tuna|mackerel|sardine|salmon/.test(n)?110:240), about:true};
+  if(G[a.u]) return {g:a.q*G[a.u], about:/handful|scoop|pinch/.test(a.u)};
+  if(ML[a.u]) return {g:a.q*(/wine/.test(n) && a.u==="glass" ? 150 : /wine/.test(n) && a.u==="bottle" ? 750 : ML[a.u])*(lookup(DENSITY,n)||1), about:true};
+  if(a.u==="slice"){ const d=lookup(SLICE,n); return {g:a.q*(d||30), about:!!d, guess:!d}; }
   if(x.portion) return {g:a.q*x.portion};
-  const pc=lookup(PIECE,x.name); if(pc && a.q<=20) return {g:a.q*pc, about:true};
-  return a.q>=20 ? {g:a.q} : {g:a.q*100, about:true};
+  if(pc && a.q*pc<=3000 && (a.u || a.q<=60)) return {g:a.q*pc*a.size, about:true};
+  return !a.u && a.q>=20 ? {g:a.q} : {g:100, guess:true};
 }
+const PREP=/^(?:(?:peeled|chopped|diced|sliced|grated|minced|drained|cooked|raw|finely|roughly|thinly|fresh|frozen|and|to taste|optional)\b\s*)+$/i;
+/* "2 eggs 100 g bread" without commas: a new number followed by a food starts a new one */
+const oneLine=t=>/^\s*[\d]/.test(t) ? t.replace(/([a-zåäöé]+)\s+(?=\d+(?:\.\d+)?\s*[a-z]+\s+[a-z]|\d+\s+[a-z]{3,})/gi,(m,w)=>/^(and|plus|with|x)$/i.test(w) ? m : w+", ") : t;
 function parseFoods(q){
-  const segs=q.split(/,(?!\d)|[\n;]|\s\+\s|\s+(?:and|&)\s+(?=\d|an?\s|half\b|one\b|two\b)/i).map(x=>x.trim()).filter(Boolean).map(t=>({t, a:parseAmount(t)}));
-  return segs.slice(0,30);
+  const out=[], push=(t,a)=>out.push({t, a});
+  plainNumbers(q.replace(/^\s*(?:[-*•]|\d+[.)](?=\s))\s*/gm,"")).split(/\n/).map(oneLine).join("\n").split(/[,\n;]|\s\+\s|\s+plus\s+|\s+(?:and|&)\s+(?=\d|(?:an?|half|one|two|three)\b)/i).map(x=>x.trim().replace(/\s+/g," ")).filter(t=>t && !PREP.test(t)).forEach(t=>{
+    const a=parseAmount(t), parts=a.name.split(/\s+(?:and|with|&)\s+/i);
+    if(parts.length<2 || searchLib(a.name)[0]?.sure) return push(t,a);      /* "bread with butter" is two foods unless one food has that name */
+    push(t.slice(0, t.length-a.name.length+parts[0].length), {...a, name:parts[0]}); parts.slice(1).forEach(x=>push(x, parseAmount(x))); });
+  return out;
 }
-const withGrams=(x,a)=>{ const g=gramsFor(a,x); return g&&g.g>0 ? {...x, grams:Math.max(1,Math.round(Math.min(g.g,5000))), about:g.about} : x; };
+const withGrams=(x,a)=>{ const g=gramsFor(a,x); return g.g>0 ? {...x, grams:Math.max(1,Math.round(g.g)), about:g.about, guess:g.guess} : x; };
+const gramText=x=>x.guess?`<span style="color:var(--warn)">${fmt(x.grams)} g?</span>`:`${x.about?"about ":""}${fmt(x.grams)} g`;
+let leftover="";      /* what the list could not place: it stays in the box when the rest is added */
 function libResultsHTML(q, act){
-  const segs=parseFoods(q);
+  const segs=parseFoods(q); leftover="";
   if(segs.length>1 && segs.some(x=>x.a.q)){
-    const rows=segs.map(x=>{ const hit=searchLib(x.a.name)[0]; return {t:x.t, x:hit&&withGrams(hit,x.a)}; }), ok=rows.filter(r=>r.x);
-    window.__libRes=ok.map(r=>r.x);
-    return `<div class="card stack"><div class="parsed">${rows.map(r=>{ if(!r.x) return `<div><span>${esc(r.t)}<small style="color:var(--warn)">No match. Search for it on its own, or enter the values yourself.</small></span></div>`;
-        const it=itemFromResult(r.x); return `<div><span>${esc(it.name)}<small>${esc(r.t)}</small></span><span class="num small">${r.x.about?"about ":""}${fmt(it.grams)} g<small>${fmt(itemTot(it).kcal)} kcal</small></span></div>`; }).join("")}</div>
+    const rows=segs.slice(0,40).map(x=>{ const hit=searchLib(x.a.name)[0]; return {t:x.t, near:hit, x:hit?.sure&&withGrams(hit,x.a)}; }), ok=rows.filter(r=>r.x);
+    window.__libRes=ok.map(r=>r.x); leftover=[...rows.filter(r=>!r.x), ...segs.slice(40)].map(r=>r.t).join("\n");
+    return `<div class="card stack"><div class="parsed">${rows.map(r=>{ if(!r.x) return `<div><span>${esc(r.t)}<small style="color:var(--warn)">${r.near?"Not sure which food this is.":"No match."} It stays in the box so you can search for it.</small></span></div>`;
+        const it=itemFromResult(r.x); return `<div><span>${esc(it.name)}<small>${esc(r.t)}</small></span><span class="num small">${gramText(r.x)}<small>${r.x.guess?"set the amount":fmt(itemTot(it).kcal)+" kcal"}</small></span></div>`; }).join("")}${segs.length>40?`<div><span><small>${segs.length-40} more lines are read after you add these.</small></span></div>`:""}</div>
       ${ok.length?`<button class="btn pri" data-act="addAll">Add ${plural(ok.length,"food")}</button>`:""}</div>`;
   }
-  const a=segs.length===1?segs[0].a:{q:0,name:q}, r=searchLib(a.q?a.name:q).map(x=>withGrams(x,a));
+  const a=segs.length===1?segs[0].a:{q:0,name:""}, r=searchLib(a.name).map(x=>a.q?withGrams(x,a):x);
   window.__libRes=r;
-  if(!r.length) return q.trim().length>=2?`<p class="small dim">No matches. ${STANDALONE?"Save the food":"Photograph the label"} under My foods or enter the values yourself.</p>`:"";
-  return `<div class="results">${r.map((x,i)=>`<button data-act="${act}" data-i="${i}"><span><span style="display:block">${esc(x.name)}</span><small class="dim">${esc(x.sub)}</small></span><span class="num small muted" style="text-align:right;flex:none">${x.grams?`${x.about?"about ":""}${fmt(x.grams)} g<br>${fmt(x.kcal*x.grams/100)} kcal`:`${fmt(x.kcal)} kcal<br>per 100 g`}</span></button>`).join("")}</div>`;
+  if(!r.length) return q.trim().length>=2?`<p class="small dim">No matches. ${STANDALONE?"Save the food":"Photograph the label"} under My foods or enter the values yourself.${STANDALONE&&!BLS.length?" The full food table is not loaded, so only common foods are found. It needs a connection the first time.":""}</p>`:"";
+  return `<div class="results">${r.map((x,i)=>`<button data-act="${act}" data-i="${i}"><span><span style="display:block">${esc(x.name)}</span><small class="dim">${esc(x.sub)}</small></span><span class="num small muted" style="text-align:right;flex:none">${x.grams?`${gramText(x)}<br>${x.guess?"set the amount":fmt(x.kcal*x.grams/100)+" kcal"}`:`${fmt(x.kcal)} kcal<br>per 100 g`}</span></button>`).join("")}</div>`;
 }
 function refreshResults(){ const a=$("#libQ"), b=$("#ingQ"); if(a) $("#libRes").innerHTML=libResultsHTML(a.value,"addLib"); if(b) $("#ingRes").innerHTML=libResultsHTML(b.value,"addIngLib"); }
 function suggToItem(x){
@@ -1936,7 +1978,7 @@ function itemFromResult(x){ const it=itemOf(x); if(x.grams) it.grams=x.grams; re
 function itemOf(x){
   if(x.kind==="recipe"){ const r=state.recipes[x.id]; return {name:r.name, grams:Math.round(portionG(r)), per100:recipePer100(r), src:"recipe", ref:r.id}; }
   if(x.kind==="food"){ const f=state.foods[x.id]; return {name:f.name, grams:f.portion||100, per100:clone(f.per100), src:"food", ref:f.id}; }
-  if(x.kind==="std") return {...clone(x.item), grams:lookup(PIECE,x.name)||100};   /* one apple or banana rather than 100 g */
+  if(x.kind==="std") return {...clone(x.item), grams:pieceOf(x.name)||100};   /* one apple or banana rather than 100 g */
   return {...clone(x.item), src:"hist"};
 }
 async function analyzeMeal(){
@@ -1974,6 +2016,7 @@ function newWorkout(tpl){
   });
   openSheet({kind:"workout", mode:"new", w});
 }
+function lastHTML(name, id){ const L=lastSets(name,id), prevBest=Math.max(0,...exHistory(name,id).map(x=>x.best)); return `${L?`Last time (${esc(shortDate(L.date))}): <span class="num">${L.sets.map(s=>`${fmtG(s.kg)}×${s.reps}`).join(", ")}</span> · best e1RM <span class="num">${fmt1(prevBest)}</span> kg`:"No history for this exercise yet."}`; }
 function sheetWorkout(){
   const w=S.w, A=ACT[w.type]||ACT.strength;
   let h=sheetHead(S.mode==="edit"?"Workout":"New workout")+`<div class="stack">
@@ -1985,10 +2028,10 @@ function sheetWorkout(){
    <p class="small dim" data-live="wKcal"></p>`;
   if(A.s){
     h+=`<h2 style="margin:6px 0 0">Exercises</h2>`;
-    w.exercises.forEach((e,i)=>{ const L=lastSets(e.name, w.id); const hist=exHistory(e.name, w.id); const prevBest=hist.length?Math.max(...hist.map(x=>x.best)):0;
+    w.exercises.forEach((e,i)=>{ const hist=exHistory(e.name, w.id); const prevBest=hist.length?Math.max(...hist.map(x=>x.best)):0;
       h+=`<div class="ex"><div class="row"><input class="in" id="exn${i}" list="exList" data-k="S:w.exercises.${i}.name" data-rr-change value="${esc(e.name)}" placeholder="Exercise" aria-label="Exercise ${i+1}" style="font-weight:500"><button class="x" data-act="rmEx" data-i="${i}" aria-label="Remove exercise">${IC.x}</button></div>
        ${e.target?`<p class="last" style="margin-top:6px;color:var(--mu)">Target: <span class="num">${e.target.sets}×${esc(e.target.reps||"")}</span></p>`:""}
-       <p class="last" style="margin-top:4px">${L?`Last time (${esc(shortDate(L.date))}): <span class="num">${L.sets.map(s=>`${fmtG(s.kg)}×${s.reps}`).join(", ")}</span> · best e1RM <span class="num">${fmt1(prevBest)}</span> kg`:"No history for this exercise yet."}</p>
+       <p class="last" data-last="${i}" style="margin-top:4px">${lastHTML(e.name,w.id)}</p>
        <div class="sets"><span class="h">Set</span><span class="h" style="text-align:right">kg</span><span class="h" style="text-align:right">reps</span><span></span>
        ${e.sets.map((s,j)=>`<span class="i">${j+1}</span><input class="num" id="s${i}k${j}" data-k="S:w.exercises.${i}.sets.${j}.kg" data-num type="number" inputmode="decimal" step="0.5" value="${esc(s.kg)}" aria-label="Weight, set ${j+1}">
          <input class="num" id="s${i}r${j}" data-k="S:w.exercises.${i}.sets.${j}.reps" data-num type="number" inputmode="numeric" value="${esc(s.reps)}" aria-label="Reps, set ${j+1}">
@@ -2151,7 +2194,8 @@ document.addEventListener("change", async e=>{
   const el=e.target;
   if(el.id==="progSel"){ state.progEx=el.value; render(); return; }
   if(el.dataset.k && (el.tagName==="SELECT") ){ const {obj,path}=bindTarget(el.dataset.k); setPath(obj,path,el.value); if(S && el.closest("#sheet")) renderSheet(); else render(); return; }
-  if(el.dataset.rrChange!==undefined && S){ renderSheet(); return; }
+  if(el.dataset.rrChange!==undefined && S){ const i=+el.id.slice(3), box=el.closest(".ex");      /* only this exercise: redrawing everything here would swallow the click that left the field */
+    box.querySelector("[data-last]").innerHTML=lastHTML(el.value,S.w.id); $$("[data-live='pr']",box).forEach(x=>x.dataset.best=Math.max(0,...exHistory(S.w.exercises[i].name,S.w.id).map(h=>h.best))); liveUpdate(); return; }
   if(el.type!=="file") return;
   if(el.id==="impBackup"){ const f=el.files?.[0]; el.value=""; if(f) importBackup(await f.text()); return; }
   const file=el.files?.[0]; if(!file||!S) return;
@@ -2174,6 +2218,7 @@ document.addEventListener("paste", e=>{
   const item=[...(e.clipboardData?.items||[])].find(x=>x.type?.startsWith("image/"));
   if(!item) return;
   const file=item.getAsFile(); if(!file) return;
+  if(STANDALONE){ if(S?.kind==="recipe"){ e.preventDefault(); useImage(file,"recipe"); } return; }
   e.preventDefault();
   if(!S){ newMeal(); requestAnimationFrame(()=>useImage(file,"meal")); toast("The photo was added to a new meal."); return; }
   if(S.kind==="meal") useImage(file,"meal");
@@ -2201,8 +2246,8 @@ document.addEventListener("click", async e=>{
   if(state.tab==="home" && !S) state.date=todayKey();   /* Home may have been on screen since before midnight */
   const r=t.closest("[data-ref]"); if(r){ e.preventDefault(); if(!askClose()) return; state.tab="more"; state.sub="sources"; render();
     requestAnimationFrame(()=>{ const li=document.getElementById("ref-"+r.dataset.ref); if(li){ li.scrollIntoView({behavior:"smooth",block:"center"}); li.classList.add("hl"); } }); return; }
-  const tab=t.closest("[data-tab]"); if(tab){ state.tab=tab.dataset.tab; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); return; }
-  const go=t.closest("[data-go]"); if(go){ const [tb,sb]=go.dataset.go.split(":"); state.tab=tb; state.sub=sb||null; state.goalDraft=null; render(); scrollTo(0,0); return; }
+  const tab=t.closest("[data-tab]"); if(tab){ state.tab=tab.dataset.tab; state.sub=null; leavePage(); render(); scrollTo(0,0); return; }
+  const go=t.closest("[data-go]"); if(go){ const [tb,sb]=go.dataset.go.split(":"); state.tab=tb; state.sub=sb||null; leavePage(); render(); scrollTo(0,0); return; }
   if(t.closest("#camBtn")){ newMeal(); return; }
   const sb=t.closest(".seg button"); if(sb){ const s=sb.parentElement; $$("button",s).forEach(x=>x.setAttribute("aria-pressed",String(x===sb)));
     if(s.dataset.segk){ const {obj,path}=bindTarget(s.dataset.segk); if(obj) setPath(obj,path,sb.dataset.v);
@@ -2239,7 +2284,7 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
     case "copyDay": { const from=state.days[addDays(state.date,-1)]?.meals||[], d=getDay(state.date); d.meals.push(...clone(from).map(m=>({...m, id:uid()}))); saveDay(state.date,d); toast(`${plural(from.length,"meal")} copied.`); render(); break; }
     case "close": askClose(); break;
     case "stopAI": S?.ctl?.abort(); break;
-    case "moreBack": state.tab="home"; state.sub=null; state.goalDraft=null; render(); scrollTo(0,0); break;
+    case "moreBack": state.tab="home"; state.sub=null; leavePage(); render(); scrollTo(0,0); break;
     case "saveWQuick": case "saveW": { const inp=$(act==="saveW"?"#wIn":"#wQuick"); const v=num(inp.value); if(!(v>30&&v<300)){ toast("Enter your weight in kg."); return; }
       const k=todayKey(), d=getDay(k); d.weight=Math.round(v*10)/10; saveDay(k,d); toast("Weight saved."); inp.blur(); render(); break; }
     case "saveWaist": { const inp=$("#waistIn"); const v=num(inp.value); if(!(v>40&&v<200)){ toast("Enter your waist in cm."); return; }
@@ -2264,16 +2309,16 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
         if(it.gLo) it.gLo=Math.round(it.gLo*f); if(it.gHi) it.gHi=Math.round(it.gHi*f); }); renderSheet(); break; }
     case "answerQ": { const t=$("#noteIn"); if(t){ t.focus(); t.scrollIntoView({behavior:"smooth",block:"center"}); } break; }
     case "addLib": { const x=window.__libRes?.[i]; if(!x) return; S.meal.items.push(itemFromResult(x)); S.q=""; renderSheet(); backToSearch(); break; }
-    case "addAll": { const to=S.kind==="recipe"?S.rec.ingredients:S.meal.items; (window.__libRes||[]).forEach(x=>{ const it=itemFromResult(x); to.push(it); }); S.q=""; renderSheet(); backToSearch(); break; }
+    case "addAll": { const to=S.kind==="recipe"?S.rec.ingredients:S.meal.items; (window.__libRes||[]).forEach(x=>{ const it=itemFromResult(x); to.push(it); }); S.q=leftover; renderSheet(); backToSearch(); break; }
     case "rmItem": getPath(S, a.dataset.root).splice(i,1); renderSheet(); break;
     case "addManual": { const P=a.dataset.prefix; const g=num($("#"+P+"G").value)||100; const v={kcal:num($("#"+P+"K").value),p:num($("#"+P+"P").value),c:num($("#"+P+"C").value),f:num($("#"+P+"F").value),fi:num($("#"+P+"Fi").value)};
       if(!v.kcal) v.kcal=atwater(v.p,v.c,v.f,v.fi); if(!v.kcal){ toast("Enter calories or macros."); return; }
       const per100={}; for(const k in v) per100[k]=v[k]/g*100; S.meal.items.push({name:$("#"+P+"Name").value.trim()||"Food", grams:g, per100, src:"manual"}); renderSheet(); break; }
-    case "saveMeal": { if(!S.meal.items.length){ toast("Add at least one item."); return; } S.meal.name=(S.meal.name||"").trim()||autoName(S.meal.items)||"Meal";
-      persistMeal(S.meal, S.date); toast("Meal saved."); closeSheet(); break; }
+    case "saveMeal": { if(!S.meal.items.length){ toast("Add at least one item."); return; } if(!unadded()) return; S.meal.name=(S.meal.name||"").trim()||autoName(S.meal.items)||"Meal";
+      persistMeal(S.meal, S.date); if(!db) lsFlush(); if(!lsFailed) toast("Meal saved."); closeSheet(); break; }
     case "dupMeal": { const m={...clone(S.meal), id:uid(), time:nowHM()}; persistMeal(m, todayKey()); state.date=todayKey(); toast("Logged today."); closeSheet(); break; }
     case "delMeal": { if(!confirm("Delete this meal?")) return; const d=getDay(S.date); d.meals=d.meals.filter(x=>x.id!==S.meal.id); saveDay(S.date,d); toast("Deleted."); closeSheet(); break; }
-    case "mealToRecipe": { const m=S.meal; const ings=m.items.map(x=>({name:x.name, grams:x.grams, per100:clone(x.per100), src:x.src})); newRecipe({name:m.name||"", portions:1, ingredients:ings, image:null}); break; }
+    case "mealToRecipe": { const m=S.meal; if(!m.items.length || !unadded()) return; m.name=(m.name||"").trim()||autoName(m.items); persistMeal(m, S.date); toast("The meal is saved. Now name the recipe."); const ings=m.items.map(x=>({name:x.name, grams:x.grams, per100:clone(x.per100), src:x.src})); newRecipe({name:m.name||"", portions:1, ingredients:ings, image:null}); break; }
     /* workout */
     case "newWorkout": newWorkout(); break;
     case "resumeWorkout": { const w=getDraft(); if(w) openSheet({kind:"workout", mode:"new", w, snap:""}); else render(); break; }
@@ -2296,7 +2341,7 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
       if(!p.exercises.length){ toast("Add at least one exercise."); return; }
       p.minutes=num(p.minutes)||60; putDoc("templates", clone(p)); refreshExList(); toast(`Program "${p.name}" saved.`); closeSheet(); state.tab="train"; render(); break; }
     case "delProgram": if(!confirm("Delete this program? Logged workouts are not affected.")) return; removeDoc("templates", S.prog.id); toast("Deleted."); closeSheet(); break;
-    case "startProgram": { const p=clone(S.prog); closeSheet(); newWorkout(p); break; }
+    case "startProgram": { if(unsaved() && !confirm("Start without saving your changes to the program?")) return; const p=JSON.parse(S.snap); closeSheet(); newWorkout(p); break; }
     case "readProgram": { const ex=parseProgram(S.impText); if(!ex.length){ toast("Write one exercise per line, like Bench press 4x8."); return; }
       S.prog.exercises=[...S.prog.exercises.filter(e=>(e.name||"").trim()), ...ex]; S.impText=""; renderSheet(); toast(`${plural(ex.length,"exercise")} added.`); break; }
     case "importProgram": { if(!S.impText.trim() && !S.impFile){ toast("Paste the program or choose a photo."); return; }
@@ -2315,7 +2360,7 @@ Reply with ONLY JSON: {"ideas":["250 g quark with 100 g blueberries and 30 g alm
     case "rmSet": S.w.exercises[i].sets.splice(+a.dataset.j,1); renderSheet(); break;
     case "saveWorkout": { const w=S.w; if(!num(w.minutes)){ toast("Enter how long the workout was."); return; }
       w.exercises=(w.exercises||[]).filter(x=>x.name.trim()).map(x=>({name:x.name.trim(), target:x.target||null, sets:x.sets.filter(s=>num(s.reps)>0).map(s=>({kg:num(s.kg), reps:num(s.reps)}))}));
-      w.name=w.name.trim()||ACT[w.type]?.l||"Workout"; w.created=w.created||Date.now(); if(S.mode==="new") local("workout",null); putDoc("workouts", w); toast("Workout saved."); closeSheet(); refreshExList(); break; }
+      w.name=w.name.trim()||ACT[w.type]?.l||"Workout"; w.created=w.created||Date.now(); putDoc("workouts", w); if(!db) lsFlush(); if(!lsFailed){ if(S.mode==="new") local("workout",null); toast("Workout saved."); } closeSheet(); refreshExList(); break; }
     case "saveTpl": { const w=S.w; const name=(w.name||"").trim()||prompt("Name for the program?")||""; if(!name) return;
       const ex=Object.values(state.templates).find(x=>x.name.toLowerCase()===name.toLowerCase());
       putDoc("templates", {id:ex?.id||uid(), name, type:w.type, minutes:num(w.minutes)||60,
@@ -2349,7 +2394,7 @@ Reply with ONLY JSON: {"items":[{"i":1,"per100":{"protein":0,"carbs":0,"fat":0,"
       if(!S||S.kind!=="recipe") return; S.busy=false;
       (out?.items||[]).forEach(o=>{ const m=miss[num(o.i)-1]; if(m&&o.per100){ m.x.per100=per100From(o.per100); m.x.src="ai"; } });
       renderSheet(); break; }
-    case "saveRecipe": { const r=S.rec; r.name=(r.name||"").trim(); if(!r.name){ toast("Give the recipe a name."); return; } if(!r.ingredients.length){ toast("Add some ingredients."); return; }
+    case "saveRecipe": { if(!unadded()) return; const r=S.rec; r.name=(r.name||"").trim(); if(!r.name){ toast("Give the recipe a name."); return; } if(!r.ingredients.length){ toast("Add some ingredients."); return; }
       if(r.ingredients.some(x=>!x.per100)){ toast("Some ingredients are missing nutrition values."); return; }
       r.portions=Math.max(0.5,num(r.portions)||1); r.updated=Date.now(); putDoc("recipes", clone(r)); toast("Recipe saved."); const id=r.id; closeSheet();
       state.tab="recipes"; render(); openSheet({kind:"recipeView", id, portions:1, grams:null, type:guessType()}); break; }
